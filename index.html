@@ -36,6 +36,7 @@ header { background: var(--hoja); border-bottom: 1px solid var(--linea); }
 .filtros { gap: 10px; margin-bottom: 24px; }
 .grupo { display: flex; flex-wrap: wrap; gap: 8px; }
 section > .linea { margin-bottom: 10px; }
+.seccion { margin-bottom: 12px; }
 ul { list-style: none; padding: 0; }
 .platos { background: var(--hoja); border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; }
 .platos li { display: grid; grid-template-columns: minmax(0, 1fr) 90px 180px; gap: 4px 16px; align-items: center; padding: 14px 16px; }
@@ -166,15 +167,16 @@ let guardar = null;
 
 const platosDe = f => PLATOS.filter(p => asignados[p.id] === f.id);
 const puntosDe = f => platosDe(f).reduce((s, p) => s + puntos(p), 0);
-const elegidos = cat => PLATOS.filter(p => p.cat === cat && asignados[p.id]).length;
-const cenaCompleta = () => CATEGORIAS.every(c => elegidos(c.id) >= c.cupo);
+// Platos cubiertos del cupo. En los principales cuenta una vez cada carne, así un extra no tapa la que falta.
+const cubierto = c => Math.min(c.cupo, new Set(PLATOS.filter(p => p.cat === c.id && asignados[p.id]).map(p => p.carne || p.id)).size);
+const cenaCompleta = () => CATEGORIAS.every(c => cubierto(c) >= c.cupo);
 
 // Motivo por el que un plato sin asignar no se puede elegir, o '' si está libre.
+// Una categoría completa se cierra hasta que todas lo estén; ahí se reabre todo para sumar extras.
 function bloqueo(p) {
-  const c = categoria(p.cat), f = familia(yo);
-  // Con la cena completa, quien no llegó a su mínimo puede sumar cualquier plato.
-  if (cenaCompleta() && f && puntosDe(f) < minimo(f)) return '';
-  if (elegidos(c.id) >= c.cupo) return 'Bloqueado: categoría completa';
+  const c = categoria(p.cat);
+  if (cenaCompleta()) return '';
+  if (cubierto(c) >= c.cupo) return 'Bloqueado: sección completa';
   if (p.carne && PLATOS.some(o => o.carne === p.carne && asignados[o.id])) return `Bloqueado: ya hay ${p.carne}`;
   return '';
 }
@@ -221,12 +223,20 @@ function filaPlato(p) {
     <div class="accion">${accion}</div></li>`;
 }
 
+function estadoSeccion(c) {
+  const hay = cubierto(c), falta = c.cupo - hay;
+  if (!falta) return cenaCompleta() ? '<b>Completa</b>: podés sumar extras' : '<b>Completa</b>: se reabre cuando esté todo lo demás';
+  const carnes = c.id === 'principal' ? `: ${['ave', 'cerdo', 'ternera'].filter(k => !PLATOS.some(p => p.carne === k && asignados[p.id])).join(', ')}` : '';
+  return `${hay} de ${c.cupo}, ${falta === 1 ? 'falta 1' : `faltan ${falta}`}${carnes}`;
+}
+
 function dibujarLista() {
   if (!cargado) { $('lista').innerHTML = '<p>Cargando los platos…</p>'; return; }
   const html = CATEGORIAS.filter(c => tipo === 'todos' || tipo === c.id).map(c => {
     const filas = PLATOS.filter(p => p.cat === c.id && (asignacion === 'todos' || !!asignados[p.id] === (asignacion === 'si')));
     return filas.length ? `<section>
-      <div class="linea"><h2>${c.nombre}</h2><span>${elegidos(c.id)} de ${c.cupo} elegidos${c.id === 'principal' ? ': un ave, un cerdo y una ternera' : ''}</span></div>
+      <div class="linea"><h2>${c.nombre}</h2><span>${estadoSeccion(c)}</span></div>
+      ${barra(cubierto(c), c.cupo, 'fino seccion', c.nombre)}
       <ul class="platos">${filas.map(filaPlato).join('')}</ul></section>` : '';
   }).join('');
   $('lista').innerHTML = html || '<p>Todavía no hay platos asignados acá. Elegí «Sin asignar» para ver los que podés llevar.</p>';
@@ -234,7 +244,7 @@ function dibujarLista() {
 
 function dibujarFamilias() {
   const total = CATEGORIAS.reduce((s, c) => s + c.cupo, 0);
-  const cubiertos = CATEGORIAS.reduce((s, c) => s + Math.min(c.cupo, elegidos(c.id)), 0);
+  const cubiertos = CATEGORIAS.reduce((s, c) => s + cubierto(c), 0);
   $('familias').innerHTML = `<h2>Quién trae qué</h2>
     <p>${cubiertos === total ? 'La cena está completa.' : `${cubiertos} de ${total} platos cubiertos.`}</p>
     <ul>${FAMILIAS.map(f => `<li>
