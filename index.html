@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cena de Año Nuevo</title>
+<style>
+:root {
+  color-scheme: light;
+  --fondo: #e9edf5; --hoja: #fff; --tinta: #17203a; --suave: #56607c;
+  --linea: #bfc8da; --apagado: #f3f5f9; --acento: #c2410c;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--fondo); color: var(--tinta); font: 16px/1.45 system-ui, sans-serif; }
+h1, h2 { font-size: 22px; line-height: 1.25; font-weight: 700; }
+button, select { font: inherit; color: inherit; background: var(--hoja); border: 1px solid var(--tinta); border-radius: 6px; padding: 8px 14px; min-height: 42px; }
+button { cursor: pointer; }
+button:hover:enabled, button[aria-pressed=true] { background: var(--tinta); color: #fff; }
+button:disabled { cursor: default; border-color: var(--linea); color: var(--suave); }
+:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+header { background: var(--hoja); border-bottom: 1px solid var(--linea); }
+.barra-superior { max-width: 1120px; margin: auto; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.barra-superior label { display: flex; gap: 10px; align-items: center; }
+.pagina { max-width: 1120px; margin: auto; padding: 20px; display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+.yo, #aviso { grid-column: 1 / -1; }
+#aviso { border: 1px solid var(--acento); background: var(--hoja); border-radius: 8px; padding: 12px 16px; }
+#aviso:empty { display: none; }
+.yo { background: var(--hoja); border: 2px solid var(--tinta); border-radius: 10px; padding: 20px; display: grid; gap: 12px; }
+.linea { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; align-items: baseline; }
+.progreso { height: 18px; border: 1px solid var(--tinta); border-radius: 9px; overflow: hidden; background: var(--apagado); }
+.progreso i { display: block; height: 100%; background: var(--acento); transition: width .3s; }
+.progreso.fino { height: 8px; border-color: var(--linea); }
+.progreso.fino i { background: var(--tinta); }
+.suave { color: var(--suave); }
+#lista, .filtros { display: grid; gap: 24px; }
+.filtros { gap: 10px; margin-bottom: 24px; }
+.grupo { display: flex; flex-wrap: wrap; gap: 8px; }
+section > .linea { margin-bottom: 10px; }
+ul { list-style: none; padding: 0; }
+.platos { background: var(--hoja); border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; }
+.platos li { display: grid; grid-template-columns: minmax(0, 1fr) 90px 180px; gap: 4px 16px; align-items: center; padding: 14px 16px; }
+.platos li + li { border-top: 1px solid var(--linea); }
+.platos li.mio { box-shadow: inset 5px 0 var(--acento); }
+.platos li.tomado, .platos li.bloqueado { background: var(--apagado); }
+.platos li.bloqueado { color: var(--suave); }
+.puntos { text-align: right; font-weight: 700; }
+.platos button { width: 100%; }
+.estado { text-align: center; }
+aside { background: var(--hoja); border: 1px solid var(--linea); border-radius: 10px; padding: 16px; display: grid; gap: 16px; }
+aside li { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--linea); }
+aside ul { display: grid; gap: 12px; }
+@media (max-width: 860px) {
+  .pagina { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .platos li { grid-template-columns: minmax(0, 1fr) auto; }
+  .platos .accion { grid-column: 1 / -1; }
+  .estado { text-align: left; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="barra-superior">
+    <h1>Cena de Año Nuevo</h1>
+    <label>Quién soy <select id="quien"></select></label>
+  </div>
+</header>
+<main class="pagina">
+  <p id="aviso" role="status"></p>
+  <div class="yo" id="yo"></div>
+  <div>
+    <div class="filtros">
+      <div class="grupo" id="filtro-tipo" role="group" aria-label="Tipo de plato"></div>
+      <div class="grupo" id="filtro-estado" role="group" aria-label="Asignación"></div>
+    </div>
+    <div id="lista"></div>
+  </div>
+  <aside id="familias"></aside>
+</main>
+<script>
+const PERSONAS = 17; // se calcula para el máximo de invitados, así sobra un poco
+const PUNTOS_POR_PERSONA = 20;
+
+const FAMILIAS = [
+  { id: 'sole', nombre: 'Sole', personas: 2 },
+  { id: 'barbara', nombre: 'Bárbara', personas: 5 },
+  { id: 'debora', nombre: 'Débora', personas: 4 },
+  { id: 'nora', nombre: 'Nora', personas: 2 },
+  { id: 'tbd', nombre: 'Por confirmar', personas: 3 },
+];
+
+// gramos: comida servida por persona en toda la categoría. cupo: platos que hacen falta.
+const CATEGORIAS = [
+  { id: 'entrada', nombre: 'Entradas', gramos: 150, cupo: 4 },
+  { id: 'principal', nombre: 'Principales', gramos: 250, cupo: 3 },
+  { id: 'acompanamiento', nombre: 'Acompañamientos', gramos: 300, cupo: 4 },
+  { id: 'dulce', nombre: 'Postres y mesa dulce', gramos: 200, cupo: 4 },
+];
+
+// rinde: gramos servidos por cada unidad. paso: redondeo hacia arriba de la cantidad.
+// precio y dificultad van de 1 a 5. carne: cada carne se elige una sola vez.
+const plato = (id, cat, nombre, unidad, rinde, paso, precio, dificultad, carne) =>
+  ({ id, cat, nombre, unidad, rinde, paso, precio, dificultad, carne });
+const PLATOS = [
+  plato('matambre', 'entrada', 'Matambre arrollado', 'kg de matambre crudo', 700, .25, 3, 4),
+  plato('huevos', 'entrada', 'Huevos rellenos', 'mitades', 35, 6, 1, 2),
+  plato('tomates', 'entrada', 'Tomates rellenos de atún', 'mitades', 40, 6, 2, 2),
+  plato('pionono', 'entrada', 'Pionono salado de jamón, queso y palmitos', 'pionono grande', 650, 1, 2, 2),
+  plato('miga', 'entrada', 'Sándwiches de miga', 'sándwiches simples', 35, 12, 3, 1),
+  plato('fiambres', 'entrada', 'Tabla de fiambres y quesos', 'kg en total', 1000, .1, 4, 1),
+  plato('panqueques', 'entrada', 'Torre de panqueques', 'torre de 12 panqueques', 900, 1, 2, 3),
+  plato('lengua', 'entrada', 'Lengua a la vinagreta', 'kg de lengua cruda', 600, .25, 3, 3),
+
+  plato('pechugas', 'principal', 'Pechugas de pollo frías a la mostaza', 'kg de pechuga cruda', 700, .25, 3, 3, 'ave'),
+  plato('pollo-relleno', 'principal', 'Pollo relleno arrollado', 'kg de pollo deshuesado crudo', 800, .25, 3, 5, 'ave'),
+  plato('pavita', 'principal', 'Pechuga de pavita con salsa fría', 'kg de pechuga cruda', 700, .25, 4, 3, 'ave'),
+  plato('carre', 'principal', 'Carré de cerdo con ciruelas', 'kg de carré crudo sin hueso', 700, .25, 4, 3, 'cerdo'),
+  plato('bondiola', 'principal', 'Bondiola fría fileteada', 'kg de bondiola cruda', 650, .25, 3, 3, 'cerdo'),
+  plato('lechon', 'principal', 'Lechón frío', 'kg de lechón crudo con hueso', 450, .5, 5, 4, 'cerdo'),
+  plato('pernil', 'principal', 'Pernil de cerdo horneado', 'kg de pernil crudo con hueso', 550, .25, 4, 4, 'cerdo'),
+  plato('vitel-tone', 'principal', 'Vitel toné', 'kg de peceto crudo, más la salsa', 850, .25, 5, 4, 'ternera'),
+  plato('colita', 'principal', 'Colita de cuadril fría con chimichurri', 'kg de colita cruda', 700, .25, 5, 2, 'ternera'),
+  plato('peceto', 'principal', 'Peceto mechado frío', 'kg de peceto crudo', 700, .25, 4, 4, 'ternera'),
+
+  plato('papa-huevo', 'acompanamiento', 'Ensalada de papa y huevo', 'kg ya lista', 1000, .1, 1, 2),
+  plato('rusa', 'acompanamiento', 'Ensalada rusa', 'kg ya lista', 1000, .1, 1, 3),
+  plato('waldorf', 'acompanamiento', 'Ensalada Waldorf', 'kg ya lista', 1000, .1, 3, 2),
+  plato('arroz', 'acompanamiento', 'Ensalada de arroz primavera', 'kg ya lista', 1000, .1, 2, 2),
+  plato('caprese', 'acompanamiento', 'Tomate, mozzarella y albahaca', 'kg ya lista', 1000, .1, 3, 1),
+  plato('zanahoria', 'acompanamiento', 'Ensalada de zanahoria y huevo', 'kg ya lista', 1000, .1, 1, 2),
+  plato('repollo', 'acompanamiento', 'Ensalada de repollo, zanahoria y mayonesa', 'kg ya lista', 1000, .1, 1, 2),
+  plato('palmitos', 'acompanamiento', 'Palmitos con salsa golf', 'kg ya listos', 1000, .1, 4, 1),
+
+  plato('frutas', 'dulce', 'Ensalada de frutas', 'kg ya lista', 500, .25, 2, 2),
+  plato('pan-dulce', 'dulce', 'Pan dulce', 'kg', 1000, .5, 3, 1),
+  plato('turrones', 'dulce', 'Turrones, garrapiñadas y confites', 'kg en total', 1000, .1, 3, 1),
+  plato('chocotorta', 'dulce', 'Chocotorta', 'kg', 1000, .25, 3, 2),
+  plato('balcarce', 'dulce', 'Postre Balcarce', 'kg', 1000, .25, 3, 4),
+  plato('tronco', 'dulce', 'Tronco de Navidad con dulce de leche', 'kg', 1000, .25, 2, 3),
+  plato('helado', 'dulce', 'Helado', 'kg', 1000, .25, 4, 1),
+  plato('budines', 'dulce', 'Budín inglés', 'budines de 450 g', 450, 1, 2, 2),
+];
+
+const $ = id => document.getElementById(id);
+const puntos = p => (p.precio + p.dificultad) * 5;
+const minimo = f => f.personas * PUNTOS_POR_PERSONA;
+const categoria = id => CATEGORIAS.find(c => c.id === id);
+const familia = id => FAMILIAS.find(f => f.id === id);
+
+function cantidad(p) {
+  const c = categoria(p.cat);
+  const unidades = PERSONAS * c.gramos / c.cupo / p.rinde;
+  const total = Math.ceil(unidades / p.paso - 1e-9) * p.paso;
+  return `${total.toLocaleString('es-AR', { maximumFractionDigits: 2 })} ${p.unidad}`;
+}
+
+let asignados = {}; // id de plato -> id de familia
+let yo = '';
+let tipo = 'todos', asignacion = 'todos';
+let puedeEscribir = false, cargado = false;
+let guardar = null;
+
+const platosDe = f => PLATOS.filter(p => asignados[p.id] === f.id);
+const puntosDe = f => platosDe(f).reduce((s, p) => s + puntos(p), 0);
+const elegidos = cat => PLATOS.filter(p => p.cat === cat && asignados[p.id]).length;
+const cenaCompleta = () => CATEGORIAS.every(c => elegidos(c.id) >= c.cupo);
+
+// Motivo por el que un plato sin asignar no se puede elegir, o '' si está libre.
+function bloqueo(p) {
+  const c = categoria(p.cat), f = familia(yo);
+  // Con la cena completa, quien no llegó a su mínimo puede sumar cualquier plato.
+  if (cenaCompleta() && f && puntosDe(f) < minimo(f)) return '';
+  if (elegidos(c.id) >= c.cupo) return 'Bloqueado: categoría completa';
+  if (p.carne && PLATOS.some(o => o.carne === p.carne && asignados[o.id])) return `Bloqueado: ya hay ${p.carne}`;
+  return '';
+}
+
+function barra(valor, total, clase, etiqueta) {
+  const pct = Math.min(100, valor / total * 100);
+  return `<div class="progreso ${clase}" role="progressbar" aria-label="${etiqueta}" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${Math.min(valor, total)}"><i style="width:${pct}%"></i></div>`;
+}
+
+function dibujarYo() {
+  const f = familia(yo);
+  if (!f) {
+    $('yo').innerHTML = `<h2>Elegí quién sos</h2><p>Usá el selector de arriba para ver cuántos puntos le tocan a tu familia y elegir platos.</p>`;
+    return;
+  }
+  const suma = puntosDe(f), meta = minimo(f), mios = platosDe(f);
+  $('yo').innerHTML = `
+    <div class="linea"><h2>${f.nombre}: ${suma} de ${meta} puntos</h2><span class="suave">${f.personas} personas × ${PUNTOS_POR_PERSONA} puntos</span></div>
+    ${barra(suma, meta, '', 'Mis puntos')}
+    <p>${suma >= meta ? 'Llegaste a tu mínimo. Si querés, podés sumar más platos.' : `Te faltan ${meta - suma} puntos.`}</p>
+    ${mios.length ? `<ul>${mios.map(p => `<li>${p.nombre}: <b>${cantidad(p)}</b></li>`).join('')}</ul>` : ''}`;
+}
+
+function dibujarFiltros() {
+  const boton = (grupo, valor, texto, actual) =>
+    `<button id="${grupo}-${valor}" data-${grupo}="${valor}" aria-pressed="${valor === actual}">${texto}</button>`;
+  $('filtro-tipo').innerHTML = [{ id: 'todos', nombre: 'Todos los tipos' }, ...CATEGORIAS].map(c => boton('tipo', c.id, c.nombre, tipo)).join('');
+  $('filtro-estado').innerHTML = [['todos', 'Todos'], ['no', 'Sin asignar'], ['si', 'Asignados']].map(([v, t]) => boton('asignacion', v, t, asignacion)).join('');
+}
+
+function filaPlato(p) {
+  const duenio = familia(asignados[p.id]);
+  const mio = duenio && duenio.id === yo;
+  const motivo = duenio ? '' : bloqueo(p);
+  const clase = mio ? 'mio' : duenio ? 'tomado' : motivo ? 'bloqueado' : '';
+  let accion;
+  if (mio) accion = `<button id="plato-${p.id}" data-plato="${p.id}" aria-label="Dejar ${p.nombre}" ${puedeEscribir ? '' : 'disabled'}>Dejar</button>`;
+  else if (duenio) accion = `<p class="estado">Lo trae <b>${duenio.nombre}</b></p>`;
+  else if (motivo) accion = `<p class="estado">${motivo}</p>`;
+  else accion = `<button id="plato-${p.id}" data-plato="${p.id}" aria-label="Llevar ${p.nombre}" ${yo && puedeEscribir ? '' : 'disabled'}>Lo llevo yo</button>`;
+  return `<li class="${clase}">
+    <div><p><b>${p.nombre}</b></p><p>${cantidad(p)}</p><p class="suave">Precio ${p.precio} de 5 · Dificultad ${p.dificultad} de 5</p></div>
+    <p class="puntos">${puntos(p)} puntos</p>
+    <div class="accion">${accion}</div></li>`;
+}
+
+function dibujarLista() {
+  if (!cargado) { $('lista').innerHTML = '<p>Cargando los platos…</p>'; return; }
+  const html = CATEGORIAS.filter(c => tipo === 'todos' || tipo === c.id).map(c => {
+    const filas = PLATOS.filter(p => p.cat === c.id && (asignacion === 'todos' || !!asignados[p.id] === (asignacion === 'si')));
+    return filas.length ? `<section>
+      <div class="linea"><h2>${c.nombre}</h2><span>${elegidos(c.id)} de ${c.cupo} elegidos${c.id === 'principal' ? ': un ave, un cerdo y una ternera' : ''}</span></div>
+      <ul class="platos">${filas.map(filaPlato).join('')}</ul></section>` : '';
+  }).join('');
+  $('lista').innerHTML = html || '<p>Todavía no hay platos asignados acá. Elegí «Sin asignar» para ver los que podés llevar.</p>';
+}
+
+function dibujarFamilias() {
+  const total = CATEGORIAS.reduce((s, c) => s + c.cupo, 0);
+  const cubiertos = CATEGORIAS.reduce((s, c) => s + Math.min(c.cupo, elegidos(c.id)), 0);
+  $('familias').innerHTML = `<h2>Quién trae qué</h2>
+    <p>${cubiertos === total ? 'La cena está completa.' : `${cubiertos} de ${total} platos cubiertos.`}</p>
+    <ul>${FAMILIAS.map(f => `<li>
+      <div class="linea"><b>${f.nombre} (${f.personas})</b><span>${puntosDe(f)} de ${minimo(f)}</span></div>
+      ${barra(puntosDe(f), minimo(f), 'fino', 'Puntos de ' + f.nombre)}
+      <p class="suave">${platosDe(f).map(p => p.nombre).join(', ') || 'Nada todavía'}</p></li>`).join('')}</ul>
+    <p class="suave">Cantidades para ${PERSONAS} adultos. Por persona: ${CATEGORIAS.map(c => `${c.gramos} g de ${c.nombre.toLowerCase()}`).join(', ')}.</p>`;
+}
+
+function dibujar() {
+  const foco = document.activeElement && document.activeElement.id;
+  dibujarYo(); dibujarFiltros(); dibujarLista(); dibujarFamilias();
+  if (foco && $(foco)) $(foco).focus({ preventScroll: true });
+}
+
+const avisar = texto => { $('aviso').textContent = texto; };
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.tipo) { tipo = b.dataset.tipo; dibujar(); }
+  if (b.dataset.asignacion) { asignacion = b.dataset.asignacion; dibujar(); }
+  if (b.dataset.plato) {
+    const p = PLATOS.find(x => x.id === b.dataset.plato);
+    const duenio = asignados[p.id];
+    if (!yo || (duenio && duenio !== yo) || (!duenio && bloqueo(p))) return;
+    b.disabled = true;
+    try {
+      await guardar(p.id, duenio ? null : yo);
+      if (window.claude) avisar('');
+    } catch (err) {
+      console.error(err);
+      avisar('No se pudo guardar. Para elegir platos tenés que entrar a Claude con la cuenta invitada como editora. Probá de nuevo.');
+      dibujar();
+    }
+  }
+});
+
+// Recordar quién soy es solo una comodidad: si el navegador no deja, se sigue igual.
+const recordar = {
+  leer() { try { return localStorage.getItem('cena-quien') || ''; } catch { return ''; } },
+  escribir(v) { try { localStorage.setItem('cena-quien', v); } catch {} },
+};
+$('quien').innerHTML = '<option value="">Elegí tu familia</option>' + FAMILIAS.map(f => `<option value="${f.id}">${f.nombre} (${f.personas})</option>`).join('');
+yo = familia(recordar.leer()) ? recordar.leer() : '';
+$('quien').value = yo;
+$('quien').onchange = e => { yo = e.target.value; recordar.escribir(yo); dibujar(); };
+
+// En claude.ai los datos son compartidos (capacidad "db"). Fuera de ahí, quedan en este navegador.
+async function conectar() {
+  if (window.claude && window.claude.use) {
+    const db = await window.claude.use('db');
+    if (!db) {
+      cargado = true;
+      avisar('Entrá a Claude con tu cuenta para ver quién trae cada plato y elegir los tuyos.');
+      return dibujar();
+    }
+    const platos = db.collection('platos');
+    guardar = (id, fam) => fam ? platos.doc(id).set({ familia: fam }) : platos.doc(id).delete();
+    const limite = setTimeout(() => avisar('Los platos tardan en cargar. Revisá tu conexión y volvé a abrir la página.'), 10000);
+    platos.onSnapshot(foto => {
+      clearTimeout(limite);
+      asignados = {};
+      foto.docs.forEach(d => {
+        const datos = typeof d.data === 'function' ? d.data() : d.data;
+        if (datos && familia(datos.familia)) asignados[d.id] = datos.familia;
+      });
+      if (!cargado) avisar('');
+      cargado = puedeEscribir = true;
+      dibujar();
+    }, err => {
+      clearTimeout(limite);
+      console.error(err);
+      avisar('Se cortó la conexión con los datos. Volvé a abrir la página.');
+    });
+  } else {
+    try { asignados = JSON.parse(localStorage.getItem('cena-platos')) || {}; } catch {}
+    guardar = async (id, fam) => {
+      if (fam) asignados[id] = fam; else delete asignados[id];
+      localStorage.setItem('cena-platos', JSON.stringify(asignados));
+      dibujar();
+    };
+    cargado = puedeEscribir = true;
+    avisar('Modo de prueba: lo que elijas queda solo en este navegador.');
+    dibujar();
+  }
+}
+dibujar();
+conectar();
+</script>
+</body>
+</html>
