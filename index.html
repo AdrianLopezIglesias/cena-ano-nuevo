@@ -35,7 +35,9 @@ header { background: var(--hoja); border-bottom: 1px solid var(--linea); }
 .progreso.fino { height: 8px; border-color: var(--linea); }
 .progreso.fino i { background: var(--tinta); }
 .suave { color: var(--suave); }
-.filtros { display: grid; gap: 10px; }
+.secciones { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); }
+.secciones button { padding: 8px 4px; }
+.secciones span { display: block; }
 .grupo { display: flex; flex-wrap: wrap; gap: 8px; }
 section { display: grid; gap: 10px; }
 ul { list-style: none; padding: 0; display: grid; gap: 10px; }
@@ -59,10 +61,8 @@ ul { list-style: none; padding: 0; display: grid; gap: 10px; }
   <div id="lista">
     <label class="quien">Quién soy <select id="quien"></select></label>
     <div class="yo" id="yo"></div>
-    <div class="filtros">
-      <div class="grupo" id="filtro-tipo" role="group" aria-label="Tipo de plato"></div>
-      <div class="grupo" id="filtro-estado" role="group" aria-label="Asignación"></div>
-    </div>
+    <nav class="pestanas secciones" id="secciones" aria-label="Secciones"></nav>
+    <div class="grupo" id="filtro" role="group" aria-label="Asignación"></div>
     <div id="platos"></div>
   </div>
   <div id="resultado" hidden></div>
@@ -149,7 +149,7 @@ function cantidad(p) {
 
 let asignados = {}; // id de plato -> id de familia
 let yo = '';
-let vista = 'lista', tipo = 'todos', asignacion = 'todos';
+let vista = 'lista', tipo = 'entrada', asignacion = 'todos';
 let puedeEscribir = false, cargado = false;
 let guardar = null;
 
@@ -190,8 +190,9 @@ function dibujarYo() {
 function dibujarFiltros() {
   const boton = (grupo, valor, texto, actual) =>
     `<button id="${grupo}-${valor}" data-${grupo}="${valor}" aria-pressed="${valor === actual}">${texto}</button>`;
-  $('filtro-tipo').innerHTML = [{ id: 'todos', nombre: 'Todo' }, ...CATEGORIAS].map(c => boton('tipo', c.id, c.nombre, tipo)).join('');
-  $('filtro-estado').innerHTML = [['todos', 'Todos'], ['no', 'Sin asignar'], ['si', 'Asignados']].map(([v, t]) => boton('asignacion', v, t, asignacion)).join('');
+  $('secciones').innerHTML = CATEGORIAS.map(c =>
+    boton('tipo', c.id, `${c.nombre}<span>${cubierto(c)} de ${c.cupo}</span>`, tipo)).join('');
+  $('filtro').innerHTML = [['todos', 'Todos'], ['si', 'Asignados'], ['no', 'No asignados']].map(([v, t]) => boton('asignacion', v, t, asignacion)).join('');
 }
 
 function tarjeta(p) {
@@ -223,11 +224,10 @@ const cabecera = c => `<div class="linea"><h2>${c.nombre}</h2><span>${estadoSecc
 
 function dibujarPlatos() {
   if (!cargado) { $('platos').innerHTML = '<p>Cargando los platos…</p>'; return; }
-  const html = CATEGORIAS.filter(c => tipo === 'todos' || tipo === c.id).map(c => {
-    const filas = PLATOS.filter(p => p.cat === c.id && (asignacion === 'todos' || !!asignados[p.id] === (asignacion === 'si')));
-    return filas.length ? `<section>${cabecera(c)}<ul>${filas.map(tarjeta).join('')}</ul></section>` : '';
-  }).join('');
-  $('platos').innerHTML = html || '<p>Todavía no hay platos asignados acá. Elegí «Sin asignar» para ver los que podés llevar.</p>';
+  const c = categoria(tipo);
+  const filas = PLATOS.filter(p => p.cat === c.id && (asignacion === 'todos' || !!asignados[p.id] === (asignacion === 'si')));
+  const vacio = asignacion === 'si' ? 'Nadie eligió todavía en esta sección.' : 'Ya están todos asignados en esta sección.';
+  $('platos').innerHTML = `<section>${cabecera(c)}${filas.length ? `<ul>${filas.map(tarjeta).join('')}</ul>` : `<p>${vacio}</p>`}</section>`;
 }
 
 function dibujarResultado() {
