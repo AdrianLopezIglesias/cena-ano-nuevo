@@ -40,11 +40,12 @@ header { position: sticky; top: 0; z-index: 1; background: var(--hoja); border-b
 .progreso.fino { height: 8px; border-color: var(--linea); }
 .progreso.fino i { background: var(--tinta); }
 .suave { color: var(--suave); }
-.secciones { flex-wrap: wrap; }
+.categoria { display: flex; align-items: center; gap: 8px; }
+.categoria select { flex: 1; }
 section { display: grid; gap: 10px; }
 ul { list-style: none; padding: 0; display: grid; gap: 10px; }
 .tarjeta { background: var(--hoja); border: 1px solid var(--linea); border-radius: 10px; padding: 16px; display: grid; gap: 8px; }
-.foto img { display: block; width: 100%; height: 300px; object-fit: cover; border-radius: 6px; background: var(--apagado); }
+.foto { display: block; width: 100%; height: 300px; object-fit: cover; border-radius: 6px; background: var(--apagado); }
 .tarjeta.mio { border: 2px solid var(--acento); }
 .tarjeta.tomado, .tarjeta.bloqueado { background: var(--apagado); color: var(--suave); }
 </style>
@@ -65,7 +66,7 @@ ul { list-style: none; padding: 0; display: grid; gap: 10px; }
   <p id="aviso" role="status"></p>
   <div id="lista" hidden>
     <div id="controles">
-      <nav class="fila secciones" id="secciones" aria-label="Secciones"></nav>
+      <label class="categoria">Categoría: <select id="tipo"></select></label>
       <div class="fila" id="filtro" role="group" aria-label="Asignación"></div>
     </div>
     <div id="platos"></div>
@@ -101,11 +102,15 @@ const COMIDAS = CATEGORIAS.filter(c => c.id !== 'varios');
 
 // rinde: gramos servidos por cada unidad. paso: redondeo hacia arriba de la cantidad.
 // precio y dificultad van de 1 a 5. carne: cada carne se elige una sola vez.
+// DOS_BOWLS: platos que aceptan un segundo bowl, de la misma familia o de otra. Se guarda aparte, como 'hummus-dos'.
+const BOWL = ['bowl grande, de unos 3 litros', 1300, 1];
+const BOWL_CHICO = ['bowl de unos 750 ml', 650, 1];
+const DOS_BOWLS = ['hummus', 'guacamole', 'papa-huevo', 'mixta', 'pasta'];
 const plato = (id, cat, nombre, sugerencias, unidad, rinde, paso, precio, dificultad, carne) =>
   ({ id, cat, nombre, sugerencias, unidad, rinde, paso, precio, dificultad, carne });
 const PLATOS = [
-  plato('hummus', 'entrada', 'Hummus', 'Clásico, de remolacha o de palta. Con bastones de verdura o pan pita.', 'kg', 1000, .1, 1, 3),
-  plato('guacamole', 'entrada', 'Guacamole', 'Con tostadas, nachos o verduras crudas.', 'kg', 1000, .1, 3, 1),
+  plato('hummus', 'entrada', 'Hummus', 'Clásico, de remolacha o de palta. Con bastones de verdura o pan pita.', ...BOWL_CHICO, 1, 3),
+  plato('guacamole', 'entrada', 'Guacamole', 'Con tostadas, nachos o verduras crudas.', ...BOWL_CHICO, 3, 1),
   plato('brochettes', 'entrada', 'Brochettes frías', 'Cherry, mozzarella y albahaca; melón y jamón crudo; verduras asadas.', 'unidades', 35, 6, 3, 1),
   plato('bruschettas', 'entrada', 'Bruschettas', 'Tomate y albahaca, queso y peras, hongos, palta.', 'unidades', 40, 6, 2, 2),
   plato('rollitos', 'entrada', 'Rollitos', 'De zucchini con ricota, de berenjena o de papel de arroz.', 'unidades', 30, 6, 2, 3),
@@ -124,14 +129,16 @@ const PLATOS = [
   plato('lomo', 'principal', 'Lomo', 'En fetas, con rúcula y parmesano o una salsa de mostaza.', 'kg, peso crudo', 750, .25, 5, 3, 'ternera'),
   plato('peceto', 'principal', 'Peceto', 'En fetas finas, con chimichurri, criolla o mostaza.', 'kg, peso crudo', 700, .25, 4, 3, 'ternera'),
 
-  plato('papa-huevo', 'acompanamiento', 'Ensalada de papa y huevo', 'Con mayonesa o con aceite de oliva y perejil.', 'kg', 1000, .1, 1, 2),
-  plato('mixta', 'acompanamiento', 'Ensalada criolla', 'Lechuga, tomate, zanahoria y cebolla. El aderezo, aparte.', 'kg', 1300, .1, 1, 2),
-  plato('espinaca', 'acompanamiento', 'Ensalada de espinaca, parmesano y champiñones', 'Espinaca cruda, champiñones en láminas y parmesano en hebras.', 'kg', 1300, .1, 3, 2),
-  plato('rusa', 'acompanamiento', 'Ensalada rusa', 'Papa, zanahoria, arvejas y mayonesa.', 'kg', 1000, .1, 1, 3),
-  plato('rucula', 'acompanamiento', 'Ensalada de rúcula, parmesano y tomates cherry', 'Con aceite de oliva y limón o aceto, aparte.', 'kg', 1300, .1, 3, 1),
-  plato('caprese', 'acompanamiento', 'Ensalada de tomate, mozzarella y albahaca', 'Con aceite de oliva. Armarla cerca de la hora de comer.', 'kg', 1000, .1, 3, 1),
-  plato('zanahoria', 'acompanamiento', 'Ensalada de zanahoria y huevo', 'Zanahoria rallada y huevo duro, con limón y aceite.', 'kg', 1000, .1, 1, 2),
-  plato('repollo', 'acompanamiento', 'Ensalada de repollo y zanahoria', 'Cortados finitos, con mayonesa o con limón y aceite.', 'kg', 1000, .1, 1, 2),
+  plato('papa-huevo', 'acompanamiento', 'Ensalada de papa y huevo', 'Con mayonesa o con aceite de oliva y perejil.', ...BOWL, 1, 2),
+  plato('mixta', 'acompanamiento', 'Ensalada criolla', 'Lechuga, tomate, zanahoria y cebolla. El aderezo, aparte.', ...BOWL, 1, 2),
+  plato('caprese', 'acompanamiento', 'Ensalada caprese', 'Tomate, mozzarella y albahaca, con aceite de oliva. Armarla cerca de la hora de comer.', ...BOWL, 3, 1),
+  plato('repollo', 'acompanamiento', 'Ensalada coleslaw', 'Repollo y zanahoria rallada, con aderezo de mayonesa o yogur.', ...BOWL, 1, 2),
+  plato('espinaca', 'acompanamiento', 'Ensalada de espinaca, parmesano y champiñones', 'Espinaca cruda, champiñones en láminas y parmesano en hebras.', ...BOWL, 3, 2),
+  plato('pasta', 'acompanamiento', 'Ensalada de pasta fría', 'Con cherry, aceitunas y queso, con atún o con pesto.', ...BOWL, 2, 2),
+  plato('berenjenas', 'acompanamiento', 'Berenjenas asadas', 'En rodajas o en cubos, con ajo, perejil y aceite de oliva.', ...BOWL, 2, 2),
+  plato('batatas', 'acompanamiento', 'Batatas asadas', 'En cubos o en rodajas, con romero, miel o semillas.', ...BOWL, 1, 2),
+  plato('quinoa', 'acompanamiento', 'Ensalada de quinoa', 'Con verduras crudas o asadas, palta, limón y hierbas.', ...BOWL, 3, 2),
+  plato('papines', 'acompanamiento', 'Papines fríos', 'Con cáscara, con oliva y hierbas, mostaza o alioli.', ...BOWL, 2, 2),
 
   plato('frutas', 'dulce', 'Ensalada de frutas', 'Con jugo de naranja, menta o jengibre.', 'kg', 500, .25, 2, 2),
   plato('helado', 'dulce', 'Helado', 'De crema, al agua o casero de frutas.', 'kg', 1000, .25, 3, 1),
@@ -146,9 +153,9 @@ const PLATOS = [
   plato('hielo', 'varios', 'Hielo', 'En bolsas, para las bebidas y para enfriar botellas.', 'kg', 1, 1, 0, 0),
   plato('copas', 'varios', 'Copas de champagne', 'Para el brindis, de vidrio o descartables.', 'copas', 1, 1, 0, 0),
   plato('champagne', 'varios', 'Champagne para el brindis', 'Extra brut, brut o dulce. Llevarlo ya frío.', 'botellas de 750 ml', 5, 1, 4, 1),
-];
+].flatMap(p => DOS_BOWLS.includes(p.id) ? [{ ...p, base: p.id }, { ...p, id: p.id + '-dos', base: p.id }] : [{ ...p, base: p.id }]);
 
-// Fotos de ejemplo, enlazadas desde Wikimedia Commons. Cada una lleva a su página, con autor y licencia.
+// Fotos de ejemplo, enlazadas desde Wikimedia Commons.
 const FOTOS = {
   'hummus': '9/91/Hummus_at_Saba%2C_Uptown_New_Orleans_April_2025.jpg',
   'guacamole': 'd/d2/Guacamole_in_a_bowl_by_Jon_Sullivan_%284_April_2004%29.jpg',
@@ -171,11 +178,13 @@ const FOTOS = {
   'papa-huevo': '0/04/Potato_salad_with_egg_and_mayonnaise.jpg',
   'mixta': '0/03/Cl%C3%A1sica_ensalada_argentina_de_lechuga_y_tomate_%28simple%29.jpg',
   'espinaca': '2/21/Inspired_Spinach_Salad_%282520472346%29.jpg',
-  'rusa': '0/04/Homemade_Argentine_Russian_Salad_%28Ensalada_Rusa%29.png',
-  'rucula': '7/70/Fresh_salad_with_arugula%2C_cabbage_and_tomato_in_a_glass_bowl.jpg',
   'caprese': '6/67/A_Plate_of_Caprese.jpg',
-  'zanahoria': 'b/b7/Carrot%2C_onion_and_mint_salad_recipe.jpg',
-  'repollo': 'a/ae/2021-06-26_12_07_21_Coleslaw%2C_potato_salad%2C_cauliflower%2C_celery%2C_broccoli%2C_small_carrots_and_a_cherry_tomato_at_the_Lawrence_Road_Presbyterian_Church_in_Lawrence_Township%2C_Mercer_County%2C_New_Jersey.jpg',
+  'repollo': '9/99/Bowl%27o%27Coleslaw.jpg',
+  'pasta': 'c/c4/Bowtie_pasta_salad_bowl.jpg',
+  'berenjenas': '8/81/La_Spezia%2C_melanzane_grigliate_con_feta_e_menta.jpg',
+  'batatas': 'f/f6/Roasted_sweet_potatoes%2C_green_beans%2C_and_shallots_%28for_a_salad%29_%287753558234%29.jpg',
+  'quinoa': 'd/dc/Quinoa_Salad_%285045982815%29.jpg',
+  'papines': 'd/dd/Lemony_roasted_potatoes_%2829307744858%29.jpg',
   'frutas': '8/82/Fruit_salad_in_tezpur_university.jpg',
   'helado': '0/0a/Scooping_passionfruit_ice_cream_%284566754508%29.jpg',
   'vasitos': 'e/ec/Yogurt_parfait_with_granola_and_blueberries_in_shot_glasses_with_silverware_spoons_%2817098581522%29.jpg',
@@ -191,7 +200,7 @@ const FOTOS = {
 };
 function foto(p) {
   const ruta = FOTOS[p.id], archivo = ruta.slice(ruta.lastIndexOf('/') + 1);
-  return `<a class="foto" href="https://commons.wikimedia.org/wiki/File:${archivo}" target="_blank" rel="noopener" aria-label="Ver la foto de ${p.nombre} y su autor"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/${ruta}/500px-${archivo}" alt="" loading="lazy" onerror="this.parentNode.remove()"></a>`;
+  return `<img class="foto" src="https://upload.wikimedia.org/wikipedia/commons/thumb/${ruta}/500px-${archivo}" alt="" loading="lazy" onerror="this.remove()">`;
 }
 
 const $ = id => document.getElementById(id);
@@ -246,27 +255,25 @@ function dibujarPuntaje() {
 function dibujarFiltros() {
   const boton = (grupo, valor, texto, actual) =>
     `<button id="${grupo}-${valor}" data-${grupo}="${valor}" aria-pressed="${valor === actual}">${texto}</button>`;
-  $('secciones').innerHTML = CATEGORIAS.map(c =>
-    boton('tipo', c.id, c.nombre, tipo)).join('');
   $('filtro').innerHTML = [['todos', 'Todos'], ['si', 'Asignados'], ['no', 'No asignados']].map(([v, t]) => boton('asignacion', v, t, asignacion)).join('');
 }
 
+// Una tarjeta por plato. Si acepta dos bowls, muestra quién trae cada uno y ofrece el que queda libre.
 function tarjeta(p) {
-  const duenio = familia(asignados[p.id]);
-  const mio = duenio && duenio.id === yo;
-  const motivo = duenio ? '' : bloqueo(p);
-  const clase = mio ? 'mio' : duenio ? 'tomado' : motivo ? 'bloqueado' : '';
-  let accion;
-  if (mio) accion = `<button id="plato-${p.id}" data-plato="${p.id}" aria-label="Llevar ${p.nombre}" aria-pressed="true" ${puedeEscribir ? '' : 'disabled'}>Lo llevo yo</button>`;
-  else if (duenio) accion = `<p>Lo trae <b>${duenio.nombre}</b></p>`;
-  else if (motivo) accion = `<p>${motivo}</p>`;
-  else accion = `<button id="plato-${p.id}" data-plato="${p.id}" aria-label="Llevar ${p.nombre}" aria-pressed="false" ${yo && puedeEscribir ? '' : 'disabled'}>Lo llevo yo</button>`;
+  const lugares = PLATOS.filter(x => x.base === p.id);
+  const tomados = lugares.filter(x => asignados[x.id]);
+  const libre = lugares.find(x => !asignados[x.id]);
+  const motivo = libre ? bloqueo(libre) : '';
+  const clase = tomados.some(x => asignados[x.id] === yo) ? 'mio' : !libre ? 'tomado' : motivo ? 'bloqueado' : '';
+  const boton = (x, marcado, texto) => `<button id="plato-${x.id}" data-plato="${x.id}" aria-label="${texto}: ${p.nombre}" aria-pressed="${marcado}" ${yo && puedeEscribir ? '' : 'disabled'}>${texto}</button>`;
+  const acciones = tomados.map(x => asignados[x.id] === yo ? boton(x, true, 'Lo llevo yo') : `<p>Lo trae <b>${familia(asignados[x.id]).nombre}</b></p>`);
+  if (libre) acciones.push(motivo ? `<p>${motivo}</p>` : boton(libre, false, tomados.length ? 'Llevar otro bowl' : 'Lo llevo yo'));
   return `<li class="tarjeta ${clase}">
     ${foto(p)}
     <p class="linea"><b>${p.nombre}</b>${puntos(p) ? `<b>${puntos(p)} puntos</b>` : ''}</p>
     <p class="suave">${p.sugerencias}</p>
-    <p>Cantidad mínima: ${cantidad(p)}</p>
-    ${accion}</li>`;
+    <p>Cantidad mínima: ${cantidad(p)}${lugares.length > 1 ? '. Se aceptan hasta 2.' : ''}</p>
+    ${acciones.join('')}</li>`;
 }
 
 function estadoSeccion(c) {
@@ -283,7 +290,8 @@ const cabecera = c => `<div class="linea"><h2>${c.nombre}</h2><span>${estadoSecc
 function dibujarPlatos() {
   if (!cargado) { $('platos').innerHTML = '<p>Cargando los platos…</p>'; return; }
   const c = categoria(tipo);
-  const filas = PLATOS.filter(p => p.cat === c.id && (asignacion === 'todos' || !!asignados[p.id] === (asignacion === 'si')));
+  const filas = PLATOS.filter(p => p.cat === c.id && p.id === p.base &&
+    (asignacion === 'todos' || PLATOS.some(x => x.base === p.id && !!asignados[x.id] === (asignacion === 'si'))));
   const vacio = asignacion === 'si' ? 'Nadie eligió todavía en esta sección.' : 'Ya están todos asignados en esta sección.';
   $('platos').innerHTML = `<section><p>${estadoSeccion(c)}</p>${filas.length ? `<ul>${filas.map(tarjeta).join('')}</ul>` : `<p>${vacio}</p>`}</section>`;
 }
@@ -320,7 +328,6 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.familia) elegir(b.dataset.familia);
-  if (b.dataset.tipo) { tipo = b.dataset.tipo; dibujar(); scrollTo(0, 0); }
   if (b.dataset.asignacion) { asignacion = b.dataset.asignacion; dibujar(); scrollTo(0, 0); }
   if (b.dataset.plato) {
     const p = PLATOS.find(x => x.id === b.dataset.plato);
@@ -352,6 +359,9 @@ function elegir(id) {
 $('familias').innerHTML = FAMILIAS.map(f => `<button data-familia="${f.id}">${f.nombre} (${f.personas})</button>`).join('');
 $('quien').innerHTML = FAMILIAS.map(f => `<option value="${f.id}">${f.nombre}</option>`).join('') + '<option value="resultado">Resultado</option>';
 $('quien').onchange = e => elegir(e.target.value);
+$('tipo').innerHTML = CATEGORIAS.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
+$('tipo').value = tipo;
+$('tipo').onchange = e => { tipo = e.target.value; dibujar(); scrollTo(0, 0); };
 if (familia(recordar.leer())) elegir(recordar.leer());
 
 async function conectar() {
