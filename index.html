@@ -112,7 +112,7 @@ const CATEGORIAS = [
   { id: 'principal', nombre: 'Principales', gramos: 250, cupo: 3 },
   { id: 'acompanamiento', nombre: 'Acompañamientos', gramos: 300, cupo: 4 },
   { id: 'dulce', nombre: 'Dulces', gramos: 200, cupo: 4 },
-  { id: 'varios', nombre: 'Varios', gramos: 4, cupo: 4 },
+  { id: 'varios', nombre: 'Varios', gramos: 5, cupo: 5 },
 ];
 // Varios no cuenta para completar la cena ni se bloquea: su cupo es una porción de cada cosa.
 // Sus gramos dan una unidad por persona de cada cosa.
@@ -123,7 +123,7 @@ const COMIDAS = CATEGORIAS.filter(c => c.id !== 'varios');
 // MAXIMO: platos que aceptan más de una porción, de la misma familia o de otra. Cada una se guarda aparte, como 'hummus-dos'.
 const BOWL = ['bowl grande (más de 3 litros)', 1300, 1];
 const BOWL_CHICO = ['bowl chico (más de 750 ml)', 650, 1];
-const MAXIMO = { hummus: 2, guacamole: 2, 'papa-huevo': 2, mixta: 2, pasta: 2, baguettes: 3 };
+const MAXIMO = { hummus: 2, guacamole: 2, 'papa-huevo': 2, mixta: 2, pasta: 2, baguettes: 3, tortillas: 3 };
 const plato = (id, cat, nombre, sugerencias, unidad, rinde, paso, precio, dificultad, carne) =>
   ({ id, cat, nombre, sugerencias, unidad, rinde, paso, precio, dificultad, carne });
 const PLATOS = [
@@ -172,6 +172,7 @@ const PLATOS = [
   plato('copas', 'varios', 'Copas de champagne', 'de vidrio o descartables', 'copas', 1, 1, 0, 0),
   plato('champagne', 'varios', 'Champagne para el brindis', 'extra brut, brut o dulce; llevarlo ya frío', 'botellas de 750 ml', 5, 1, 4, 1),
   plato('baguettes', 'varios', 'Panes (baguettes)', 'blancas, integrales, con semillas', 'baguettes', 3.5, 1, 1, 0),
+  plato('tortillas', 'varios', 'Tortillas (fajitas)', 'de trigo, de maíz, integrales', 'tortillas', 1, 10, 1, 0),
 ].flatMap(p => ['', '-dos', '-tres'].slice(0, MAXIMO[p.id] || 1).map(n => ({ ...p, id: p.id + n, base: p.id })));
 
 // Fotos de ejemplo generadas con Gemini, una por plato en la carpeta fotos.
@@ -274,7 +275,11 @@ const cabecera = (c, extra = '') => `<div class="titulo"><h2>${c.nombre}</h2>
 function dibujarPlatos() {
   if (!cargado) { $('platos').innerHTML = '<p>Cargando los platos…</p>'; return; }
   if (tipo === 'general') {
-    $('platos').innerHTML = `<section><button id="ir-todos" data-tipo="todos">Ver todos</button><ul>${CATEGORIAS.map(c => `<li>${cabecera(c, `<button id="ir-${c.id}" data-tipo="${c.id}">Ver ${c.nombre}</button>`)}</li>`).join('')}</ul></section>`;
+    const f = familia(yo), ejemplo = id => { const p = PLATOS.find(x => x.id === id); return `${p.nombre}, ${puntos(p)}`; };
+    $('platos').innerHTML = `<section><div class="tarjeta"><h2>Cómo se suman los puntos</h2>
+      <p>Cada porción da puntos según su precio y su dificultad. Por ejemplo: ${['hummus', 'pechugas', 'vitel-tone'].map(ejemplo).join('; ')}.</p>
+      <p>Cada familia junta al menos ${PUNTOS_POR_PERSONA} puntos por persona, más ${PUNTOS_POR_FAMILIA}. ${f.nombre}: ${f.personas} × ${PUNTOS_POR_PERSONA} + ${PUNTOS_POR_FAMILIA} = ${minimo(f)} puntos.</p></div>
+      <button id="ir-todos" data-tipo="todos">Ver todos</button><ul>${CATEGORIAS.map(c => `<li>${cabecera(c, `<button id="ir-${c.id}" data-tipo="${c.id}">Ver ${c.nombre}</button>`)}</li>`).join('')}</ul></section>`;
     return;
   }
   const entra = { todos: () => true, mios: x => asignados[x.id] === yo, si: x => asignados[x.id], no: x => !asignados[x.id] }[asignacion];
