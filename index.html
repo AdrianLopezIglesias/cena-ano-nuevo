@@ -42,6 +42,7 @@ header { position: sticky; top: 0; z-index: 1; background: var(--hoja); border-b
 .suave { color: var(--suave); }
 .categoria { display: flex; align-items: center; gap: 8px; }
 .categoria select { flex: 1; }
+.datos { list-style: disc; padding-left: 20px; gap: 0; }
 .llevo { display: flex; align-items: center; gap: 8px; }
 .llevo select { min-width: 72px; }
 section { display: grid; gap: 10px; }
@@ -103,7 +104,7 @@ const CATEGORIAS = [
 const COMIDAS = CATEGORIAS.filter(c => c.id !== 'varios');
 
 // rinde: gramos servidos por cada unidad. paso: redondeo hacia arriba de la cantidad.
-// precio y dificultad van de 1 a 5. carne: cada carne se elige una sola vez.
+// precio y dificultad van de 1 a 7 por la porción entera; juntos, por 5, son sus puntos. carne: cada carne se elige una sola vez.
 // DOS_PORCIONES: platos que aceptan una segunda porción, de la misma familia o de otra. Se guarda aparte, como 'hummus-dos'.
 const BOWL = ['bowl grande (más de 3 litros)', 1300, 1];
 const BOWL_CHICO = ['bowl chico (más de 750 ml)', 650, 1];
@@ -111,29 +112,29 @@ const DOS_PORCIONES = ['hummus', 'guacamole', 'papa-huevo', 'mixta', 'pasta'];
 const plato = (id, cat, nombre, sugerencias, unidad, rinde, paso, precio, dificultad, carne) =>
   ({ id, cat, nombre, sugerencias, unidad, rinde, paso, precio, dificultad, carne });
 const PLATOS = [
-  plato('hummus', 'entrada', 'Hummus', 'Clásico, de remolacha o de palta. Con bastones de verdura o pan pita.', ...BOWL_CHICO, 1, 3),
-  plato('guacamole', 'entrada', 'Guacamole', 'Con tostadas, nachos o verduras crudas.', ...BOWL_CHICO, 3, 1),
-  plato('brochettes', 'entrada', 'Brochettes frías', 'Cherry, mozzarella y albahaca; melón y jamón crudo; verduras asadas.', 'unidades', 35, 6, 3, 1),
-  plato('bruschettas', 'entrada', 'Bruschettas', 'Tomate y albahaca, queso y peras, hongos, palta.', 'unidades', 40, 6, 2, 2),
-  plato('rollitos', 'entrada', 'Rollitos', 'De zucchini con ricota, de berenjena o de papel de arroz.', 'unidades', 30, 6, 2, 3),
-  plato('carpaccio', 'entrada', 'Carpaccio', 'De remolacha, de zucchini o de lomo. Con queso, nueces o alcaparras.', 'kg', 1000, .1, 3, 2),
+  plato('hummus', 'entrada', 'Hummus', 'Clásico, de remolacha o de palta. Con bastones de verdura o pan pita.', ...BOWL_CHICO, 1, 1),
+  plato('guacamole', 'entrada', 'Guacamole', 'Con tostadas, nachos o verduras crudas.', ...BOWL_CHICO, 2, 1),
+  plato('brochettes', 'entrada', 'Brochettes frías', 'Cherry, mozzarella y albahaca; melón y jamón crudo; verduras asadas.', 'unidades', 35, 6, 2, 2),
+  plato('bruschettas', 'entrada', 'Bruschettas', 'Tomate y albahaca, queso y peras, hongos, palta.', 'unidades', 40, 6, 1, 2),
+  plato('rollitos', 'entrada', 'Rollitos', 'De zucchini con ricota, de berenjena o de papel de arroz.', 'unidades', 30, 6, 1, 3),
+  plato('carpaccio', 'entrada', 'Carpaccio', 'De remolacha, de zucchini o de lomo. Con queso, nueces o alcaparras.', 'kg', 1000, .1, 2, 2),
   plato('tarta', 'entrada', 'Tarta o budín de verdura', 'De espinaca, zapallitos, puerro o calabaza. Se sirve fría, en porciones finas.', 'grande, para 10 personas', 900, 1, 1, 3),
   plato('salmon', 'entrada', 'Salmón ahumado', 'Con pepino y queso crema, en tostadas o en rollitos.', 'kg', 1000, .1, 5, 1),
   plato('langostinos', 'entrada', 'Langostinos', 'Con palta, con mango y lima, o con una salsa aparte.', 'kg ya pelados', 1000, .1, 5, 2),
 
-  plato('pechugas', 'principal', 'Pechugas de pollo', 'Fileteadas, con limón y hierbas, mostaza y miel o curry.', 'kg, peso crudo', 700, .25, 3, 3, 'ave'),
-  plato('wraps', 'principal', 'Wraps de pollo', 'En tortillas o en hojas de lechuga, con palta, verduras y yogur.', 'kg de pollo, peso crudo', 850, .25, 3, 3, 'ave'),
-  plato('pollo-relleno', 'principal', 'Pollo relleno', 'Arrollado con espinaca, morrones, queso o frutos secos.', 'kg de pollo, peso crudo', 900, .25, 3, 4, 'ave'),
-  plato('carre', 'principal', 'Carré de cerdo', 'En fetas finas, con ananá, manzana o mostaza.', 'kg sin hueso, peso crudo', 700, .25, 4, 3, 'cerdo'),
-  plato('bondiola', 'principal', 'Bondiola', 'Fileteada o desmechada, con pancitos y una salsa fresca.', 'kg, peso crudo', 650, .25, 3, 4, 'cerdo'),
-  plato('matambre', 'principal', 'Matambre de carne relleno', 'Arrollado con espinaca, zanahoria, morrón y huevo. En fetas frías.', 'kg de matambre, peso crudo', 850, .25, 4, 4, 'ternera'),
-  plato('vitel-tone', 'principal', 'Vitel toné', 'Con la salsa clásica o una más liviana, con yogur.', 'kg de peceto, peso crudo', 850, .25, 5, 4, 'ternera'),
-  plato('lomo', 'principal', 'Lomo', 'En fetas, con rúcula y parmesano o una salsa de mostaza.', 'kg, peso crudo', 750, .25, 5, 3, 'ternera'),
-  plato('peceto', 'principal', 'Peceto', 'En fetas finas, con chimichurri, criolla o mostaza.', 'kg, peso crudo', 700, .25, 4, 3, 'ternera'),
+  plato('pechugas', 'principal', 'Pechugas de pollo', 'Fileteadas, con limón y hierbas, mostaza y miel o curry.', 'kg, peso crudo', 700, .25, 4, 4, 'ave'),
+  plato('wraps', 'principal', 'Wraps de pollo', 'En tortillas o en hojas de lechuga, con palta, verduras y yogur.', 'kg de pollo, peso crudo', 850, .25, 4, 4, 'ave'),
+  plato('pollo-relleno', 'principal', 'Pollo relleno', 'Arrollado con espinaca, morrones, queso o frutos secos.', 'kg de pollo, peso crudo', 900, .25, 4, 5, 'ave'),
+  plato('carre', 'principal', 'Carré de cerdo', 'En fetas finas, con ananá, manzana o mostaza.', 'kg sin hueso, peso crudo', 700, .25, 5, 4, 'cerdo'),
+  plato('bondiola', 'principal', 'Bondiola', 'Fileteada o desmechada, con pancitos y una salsa fresca.', 'kg, peso crudo', 650, .25, 4, 5, 'cerdo'),
+  plato('matambre', 'principal', 'Matambre de carne relleno', 'Arrollado con espinaca, zanahoria, morrón y huevo. En fetas frías.', 'kg de matambre, peso crudo', 850, .25, 5, 6, 'ternera'),
+  plato('vitel-tone', 'principal', 'Vitel toné', 'Con la salsa clásica o una más liviana, con yogur.', 'kg de peceto, peso crudo', 850, .25, 6, 6, 'ternera'),
+  plato('lomo', 'principal', 'Lomo', 'En fetas, con rúcula y parmesano o una salsa de mostaza.', 'kg, peso crudo', 750, .25, 7, 4, 'ternera'),
+  plato('peceto', 'principal', 'Peceto', 'En fetas finas, con chimichurri, criolla o mostaza.', 'kg, peso crudo', 700, .25, 6, 4, 'ternera'),
 
   plato('papa-huevo', 'acompanamiento', 'Ensalada de papa y huevo', 'Con mayonesa o con aceite de oliva y perejil.', ...BOWL, 1, 2),
   plato('mixta', 'acompanamiento', 'Ensalada criolla', 'Lechuga, tomate, zanahoria y cebolla. El aderezo, aparte.', ...BOWL, 1, 2),
-  plato('caprese', 'acompanamiento', 'Ensalada caprese', 'Tomate, mozzarella y albahaca, con aceite de oliva. Armarla cerca de la hora de comer.', ...BOWL, 3, 1),
+  plato('caprese', 'acompanamiento', 'Ensalada caprese', 'Tomate, mozzarella y albahaca, con aceite de oliva. Armarla cerca de la hora de comer.', ...BOWL, 4, 1),
   plato('repollo', 'acompanamiento', 'Ensalada coleslaw', 'Repollo y zanahoria rallada, con aderezo de mayonesa o yogur.', ...BOWL, 1, 2),
   plato('espinaca', 'acompanamiento', 'Ensalada de espinaca, parmesano y champiñones', 'Espinaca cruda, champiñones en láminas y parmesano en hebras.', ...BOWL, 3, 2),
   plato('pasta', 'acompanamiento', 'Ensalada de pasta fría', 'Con cherry, aceitunas y queso, con atún o con pesto.', ...BOWL, 2, 2),
@@ -157,54 +158,8 @@ const PLATOS = [
   plato('champagne', 'varios', 'Champagne para el brindis', 'Extra brut, brut o dulce. Llevarlo ya frío.', 'botellas de 750 ml', 5, 1, 4, 1),
 ].flatMap(p => DOS_PORCIONES.includes(p.id) ? [{ ...p, base: p.id }, { ...p, id: p.id + '-dos', base: p.id }] : [{ ...p, base: p.id }]);
 
-// Fotos de ejemplo, enlazadas desde Wikimedia Commons; las que tienen la dirección completa, desde Epicurious.
-const FOTOS = {
-  'hummus': '9/91/Hummus_at_Saba%2C_Uptown_New_Orleans_April_2025.jpg',
-  'guacamole': 'd/d2/Guacamole_in_a_bowl_by_Jon_Sullivan_%284_April_2004%29.jpg',
-  'brochettes': 'e/ea/Caprese_salad_skewer_appetizers.jpg',
-  'bruschettas': '7/7e/Tomato_and_basil_bruschetta_%284925749658%29.jpg',
-  'rollitos': '9/9e/Cheese_stuffed_zucchini_rolls.jpg',
-  'carpaccio': '9/96/Carpaccio_of_beets_with_goat_cheese%2C_Berlin-Charlottenburg.jpg',
-  'tarta': 'c/ce/Spinach_quiche_%284333163002%29.jpg',
-  'salmon': '8/85/Baia_02_07_2019-7_%2833167447848%29.jpg',
-  'langostinos': 'e/ea/Shrimp_and_Avocado_Salad.jpg',
-  'pechugas': '2/28/DSC_7112_A_plate_of_grilled_chicken_Caesar_salad_on_a_table_set_for_dinner_with_glasses_of_red_wine_and_soft_candlelight_in_the_background.jpg',
-  'wraps': 'f/f8/Smoked_chicken_and_avocado_wrap.jpg',
-  'pollo-relleno': 'c/ca/Stuffed_chicken_rice.jpg',
-  'carre': 'c/cc/Smoked_Pork_Loin_Roast_%283153427521%29.jpg',
-  'bondiola': '4/4b/Pulled_pork_sandwich_-_%22Naked%22.jpg',
-  'matambre': '6/6d/Matambre_con_Rusa.jpg',
-  'vitel-tone': '2/2e/Vitello_tonnato_La_Dolce_Vita_Kulmbach.jpg',
-  'lomo': 'c/cd/Liat_Portal_for_Foodie_Disorder_-_Homemade_Steak_with_Roasted_Vegetables.jpg',
-  'peceto': 'f/f5/Daging_Bakar_Cicah_Air_Asam.jpg',
-  'papa-huevo': 'https://assets.epicurious.com/photos/5eea5a8a0f54d453dec6b0be/4:3/w_640%2Cc_limit/sweet-pickle-potato-salad-recipe-061720.jpg',
-  'mixta': '0/03/Cl%C3%A1sica_ensalada_argentina_de_lechuga_y_tomate_%28simple%29.jpg',
-  'espinaca': '2/21/Inspired_Spinach_Salad_%282520472346%29.jpg',
-  'caprese': 'https://assets.epicurious.com/photos/628ba560cf19fbfe9137ffa4/4:3/w_640%2Cc_limit/Caprese_RECIPE_051922_34205.jpg',
-  'repollo': 'https://assets.epicurious.com/photos/627e777008f07d67700c36cf/4:3/w_640%2Cc_limit/ColeSlaw_RECIPE_051222_33992.jpg',
-  'pasta': 'https://assets.epicurious.com/photos/62cc51a0b3e29ef577b0ce52/4:3/w_640%2Cc_limit/PastaSalad_RECIPE_070722_36875.jpg',
-  'berenjenas': 'https://assets.epicurious.com/photos/5db1fe8259d24e0009720ab2/4:3/w_640%2Cc_limit/Long-Roasted-Eggplant-with-Garlic-Labne-recipe-102419.jpg',
-  'batatas': 'https://assets.epicurious.com/photos/62e412f6203f1d17562b804e/4:3/w_640%2Cc_limit/Smoked%20Sweet%20Potatoes%E2%80%94RECIPE.jpg',
-  'quinoa': 'https://assets.epicurious.com/photos/6470e5535d0d27bb077057f4/4:3/w_640%2Cc_limit/quinoa-a-la-mexicana_RECIPE_052423_16693_V3_final.jpg',
-  'papines': 'https://assets.epicurious.com/photos/5f1b61065dbd008b1a5f8ec5/4:3/w_640%2Cc_limit/miso-y-grilled-potatoes-recipe-BA-072420.jpg',
-  'frutas': '8/82/Fruit_salad_in_tezpur_university.jpg',
-  'helado': '0/0a/Scooping_passionfruit_ice_cream_%284566754508%29.jpg',
-  'vasitos': 'e/ec/Yogurt_parfait_with_granola_and_blueberries_in_shot_glasses_with_silverware_spoons_%2817098581522%29.jpg',
-  'mousse': 'c/cb/Chocolate_coffee_mousse.jpg',
-  'cheesecake': 'e/ea/Baked_cheesecake_with_raspberries_and_blueberries.jpg',
-  'flan': '0/0b/CaramelCustardPrd.jpg',
-  'pavlova': '6/67/Pavlova_dessert.JPG',
-  'pan-dulce': 'f/f0/Panettone_-_Nicolettone_2017_-_IMG_7079_%2831379967150%29.jpg',
-  'frutos-secos': 'e/ea/Chocolate_Mendiants_12-20-09_--_20091220_0312jpg_%284201735363%29.jpg',
-  'hielo': '5/50/2022_%28365_challenge%29_-_Week_29_%28water%29_-_Day_6_-_ice_cubes_%2852231813566%29.jpg',
-  'copas': '4/44/Sparkling_wine_in_Champagne_flutes.jpg',
-  'champagne': 'b/b3/Pouring_two_champagne_glasses.jpg',
-};
-function foto(p) {
-  const ruta = FOTOS[p.id];
-  const url = ruta.startsWith('https:') ? ruta : `https://upload.wikimedia.org/wikipedia/commons/thumb/${ruta}/500px-${ruta.slice(ruta.lastIndexOf('/') + 1)}`;
-  return `<img class="foto" src="${url}" alt="" loading="lazy" onerror="this.remove()">`;
-}
+// Fotos de ejemplo generadas con Gemini, una por plato en la carpeta fotos.
+const foto = p => `<img class="foto" src="fotos/${p.id}.jpg" alt="" loading="lazy" onerror="this.remove()">`;
 
 const $ = id => document.getElementById(id);
 const puntos = p => (p.precio + p.dificultad) * 5;
@@ -284,9 +239,9 @@ function tarjeta(p) {
   const selector = mias + sumables ? `<label class="llevo">Yo llevo <select id="porciones-${p.id}" data-porciones="${p.id}" aria-label="Porciones de ${p.nombre} que llevo" ${puedeEscribir ? '' : 'disabled'}>${opciones}</select> ${mias === 1 ? 'porción' : 'porciones'}</label>` : '';
   return `<li class="tarjeta ${clase}">
     ${foto(p)}
-    <p class="linea"><b>${p.nombre}</b>${puntos(p) ? `<b>${puntos(p)} puntos</b>` : ''}</p>
+    <p><b>${p.nombre}</b></p>
     <p class="suave">${p.sugerencias}</p>
-    <p>Porción: ${porcion(p)}</p>
+    <div>Porción:<ul class="datos"><li>${porcion(p)}</li>${puntos(p) ? `<li>${puntos(p)} puntos</li>` : ''}</ul></div>
     ${otros}${selector}${motivo ? `<p>${motivo}</p>` : ''}</li>`;
 }
 
