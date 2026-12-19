@@ -10,7 +10,7 @@
   --fondo: #e9edf5; --hoja: #fff; --tinta: #17203a; --suave: #56607c;
   --linea: #bfc8da; --apagado: #f3f5f9; --acento: #c2410c;
 }
-html { scroll-padding-top: 200px; }
+html { scroll-padding-top: 70px; }
 * { box-sizing: border-box; margin: 0; }
 body { background: var(--fondo); color: var(--tinta); font: 16px/1.45 system-ui, sans-serif; }
 h1, h2 { font-size: 22px; line-height: 1.25; font-weight: 700; }
@@ -21,10 +21,10 @@ button:disabled { cursor: default; border-color: var(--linea); color: var(--suav
 :focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
 header { position: sticky; top: 0; z-index: 1; background: var(--hoja); border-bottom: 1px solid var(--linea); }
 .barra-superior, .pagina { max-width: 640px; margin: auto; padding: 16px; display: grid; gap: 16px; }
-.barra-superior, #controles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-.barra-superior { padding: 8px; }
-header button, header select { min-height: 36px; padding: 2px 8px; }
-header :focus-visible { outline-offset: -3px; }
+#quien { padding: 8px; }
+.barra-superior { padding: 8px 16px; display: flex; align-items: center; gap: 12px; }
+#lista, #controles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+#controles { gap: 8px; }
 .fila { display: flex; gap: 4px; }
 .fila > * { flex: 1 0 auto; }
 [hidden] { display: none !important; }
@@ -32,18 +32,15 @@ header :focus-visible { outline-offset: -3px; }
 #familias { display: grid; gap: 8px; }
 #aviso { border: 1px solid var(--acento); background: var(--hoja); border-radius: 8px; padding: 12px 16px; }
 #aviso:empty { display: none; }
-.yo { background: var(--hoja); border: 2px solid var(--tinta); border-radius: 10px; padding: 16px; display: grid; gap: 12px; }
 .linea { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; align-items: baseline; }
-#puntaje { display: flex; align-items: center; gap: 8px; }
+#puntaje { flex: 1; display: flex; align-items: center; gap: 8px; }
 #puntaje .progreso { flex: 1; }
 .progreso { height: 18px; border: 1px solid var(--tinta); border-radius: 9px; overflow: hidden; background: var(--apagado); }
 .progreso i { display: block; height: 100%; background: var(--acento); transition: width .3s; }
 .progreso.fino { height: 8px; border-color: var(--linea); }
 .progreso.fino i { background: var(--tinta); }
 .suave { color: var(--suave); }
-.secciones { overflow-x: auto; scrollbar-width: none; gap: 2px; }
-.secciones button { padding: 2px; line-height: 1.2; letter-spacing: -.02em; }
-.secciones span { display: block; }
+.secciones { flex-wrap: wrap; }
 section { display: grid; gap: 10px; }
 ul { list-style: none; padding: 0; display: grid; gap: 10px; }
 .tarjeta { background: var(--hoja); border: 1px solid var(--linea); border-radius: 10px; padding: 16px; display: grid; gap: 8px; }
@@ -55,16 +52,8 @@ ul { list-style: none; padding: 0; display: grid; gap: 10px; }
 <body>
 <header id="barra" hidden>
   <div class="barra-superior">
-    <nav class="fila" aria-label="Vistas">
-      <button id="vista-lista" data-vista="lista" aria-pressed="true">Lista</button>
-      <button id="vista-resultado" data-vista="resultado" aria-pressed="false">Resultado</button>
-      <select id="quien" aria-label="Quién soy"></select>
-    </nav>
+    <select id="quien" aria-label="Familia o resultado"></select>
     <div id="puntaje"></div>
-    <div id="controles">
-      <nav class="fila secciones" id="secciones" aria-label="Secciones"></nav>
-      <div class="fila" id="filtro" role="group" aria-label="Asignación"></div>
-    </div>
   </div>
 </header>
 <main class="pagina">
@@ -74,7 +63,13 @@ ul { list-style: none; padding: 0; display: grid; gap: 10px; }
     <div id="familias"></div>
   </div>
   <p id="aviso" role="status"></p>
-  <div id="lista" hidden></div>
+  <div id="lista" hidden>
+    <div id="controles">
+      <nav class="fila secciones" id="secciones" aria-label="Secciones"></nav>
+      <div class="fila" id="filtro" role="group" aria-label="Asignación"></div>
+    </div>
+    <div id="platos"></div>
+  </div>
   <div id="resultado" hidden></div>
 </main>
 <script>
@@ -99,7 +94,10 @@ const CATEGORIAS = [
   { id: 'principal', nombre: 'Principales', gramos: 250, cupo: 3 },
   { id: 'acompanamiento', nombre: 'Acompañamientos', gramos: 300, cupo: 4 },
   { id: 'dulce', nombre: 'Dulces', gramos: 200, cupo: 4 },
+  { id: 'varios', nombre: 'Varios', gramos: 2, cupo: 2 },
 ];
+// Varios no da puntos ni cuenta para completar la cena. Sus gramos dan una unidad por persona de cada cosa.
+const COMIDAS = CATEGORIAS.filter(c => c.id !== 'varios');
 
 // rinde: gramos servidos por cada unidad. paso: redondeo hacia arriba de la cantidad.
 // precio y dificultad van de 1 a 5. carne: cada carne se elige una sola vez.
@@ -143,6 +141,10 @@ const PLATOS = [
   plato('flan', 'dulce', 'Flan', 'Casero, con dulce de leche o crema.', 'kg', 1000, .25, 1, 3),
   plato('pavlova', 'dulce', 'Pavlova', 'Con crema o yogur y frutas frescas.', 'kg', 1000, .25, 3, 4),
   plato('pan-dulce', 'dulce', 'Pan dulce', 'Integral, con frutos secos o con chocolate.', 'kg', 1000, .5, 4, 1),
+  plato('frutos-secos', 'dulce', 'Frutos secos y bañados en chocolate', 'Almendras, nueces, maní o pasas, solos y con chocolate.', 'kg', 1000, .25, 4, 1),
+
+  plato('hielo', 'varios', 'Hielo', 'En bolsas, para las bebidas y para enfriar botellas.', 'kg', 1, 1, 0, 0),
+  plato('copas', 'varios', 'Copas de champagne', 'Para el brindis, de vidrio o descartables.', 'copas', 1, 1, 0, 0),
 ];
 
 // Fotos de ejemplo, enlazadas desde Wikimedia Commons. Cada una lleva a su página, con autor y licencia.
@@ -181,6 +183,9 @@ const FOTOS = {
   'flan': '0/0b/CaramelCustardPrd.jpg',
   'pavlova': '6/67/Pavlova_dessert.JPG',
   'pan-dulce': 'f/f0/Panettone_-_Nicolettone_2017_-_IMG_7079_%2831379967150%29.jpg',
+  'frutos-secos': 'e/ea/Chocolate_Mendiants_12-20-09_--_20091220_0312jpg_%284201735363%29.jpg',
+  'hielo': '5/50/2022_%28365_challenge%29_-_Week_29_%28water%29_-_Day_6_-_ice_cubes_%2852231813566%29.jpg',
+  'copas': '4/44/Sparkling_wine_in_Champagne_flutes.jpg',
 };
 function foto(p) {
   const ruta = FOTOS[p.id], archivo = ruta.slice(ruta.lastIndexOf('/') + 1);
@@ -210,7 +215,7 @@ const platosDe = f => PLATOS.filter(p => asignados[p.id] === f.id);
 const puntosDe = f => platosDe(f).reduce((s, p) => s + puntos(p), 0);
 // Platos cubiertos del cupo. En los principales cuenta una vez cada carne, así un extra no tapa la que falta.
 const cubierto = c => Math.min(c.cupo, new Set(PLATOS.filter(p => p.cat === c.id && asignados[p.id]).map(p => p.carne || p.id)).size);
-const cenaCompleta = () => CATEGORIAS.every(c => cubierto(c) >= c.cupo);
+const cenaCompleta = () => COMIDAS.every(c => cubierto(c) >= c.cupo);
 
 // Motivo por el que un plato sin asignar no se puede elegir, o '' si está libre.
 // Una categoría completa se cierra hasta que todas lo estén; ahí se reabre todo para sumar extras.
@@ -228,15 +233,19 @@ function barra(valor, total, clase, etiqueta) {
 }
 
 function dibujarPuntaje() {
-  const f = familia(yo);
-  if (f) $('puntaje').innerHTML = `${barra(puntosDe(f), minimo(f), '', 'Mis puntos')}<span>${puntosDe(f)} de ${minimo(f)} puntos</span>`;
+  const f = familia(yo), enLista = vista === 'lista';
+  const suma = lista => lista.reduce((s, x) => s + x, 0);
+  const hay = enLista ? puntosDe(f) : suma(COMIDAS.map(cubierto));
+  const total = enLista ? minimo(f) : suma(COMIDAS.map(c => c.cupo));
+  const unidad = enLista ? 'puntos' : 'platos';
+  $('puntaje').innerHTML = `${barra(hay, total, '', enLista ? 'Puntos' : 'Platos cubiertos')}<span>${hay} de ${total} ${unidad}</span>`;
 }
 
 function dibujarFiltros() {
   const boton = (grupo, valor, texto, actual) =>
     `<button id="${grupo}-${valor}" data-${grupo}="${valor}" aria-pressed="${valor === actual}">${texto}</button>`;
   $('secciones').innerHTML = CATEGORIAS.map(c =>
-    boton('tipo', c.id, `${c.nombre}<span>${cubierto(c)} de ${c.cupo}</span>`, tipo)).join('');
+    boton('tipo', c.id, c.nombre, tipo)).join('');
   $('filtro').innerHTML = [['todos', 'Todos'], ['si', 'Asignados'], ['no', 'No asignados']].map(([v, t]) => boton('asignacion', v, t, asignacion)).join('');
 }
 
@@ -252,7 +261,7 @@ function tarjeta(p) {
   else accion = `<button id="plato-${p.id}" data-plato="${p.id}" aria-label="Llevar ${p.nombre}" aria-pressed="false" ${yo && puedeEscribir ? '' : 'disabled'}>Lo llevo yo</button>`;
   return `<li class="tarjeta ${clase}">
     ${foto(p)}
-    <p class="linea"><b>${p.nombre}</b><b>${puntos(p)} puntos</b></p>
+    <p class="linea"><b>${p.nombre}</b>${puntos(p) ? `<b>${puntos(p)} puntos</b>` : ''}</p>
     <p class="suave">${p.sugerencias}</p>
     <p>Cantidad mínima: ${cantidad(p)}</p>
     ${accion}</li>`;
@@ -260,6 +269,7 @@ function tarjeta(p) {
 
 function estadoSeccion(c) {
   const hay = cubierto(c), falta = c.cupo - hay;
+  if (!falta && c.id === 'varios') return '<b>Completa</b>';
   if (!falta) return cenaCompleta() ? '<b>Completa</b>: podés sumar extras' : '<b>Completa</b>: se reabre cuando esté todo lo demás';
   const carnes = c.id === 'principal' ? `: ${['ave', 'cerdo', 'ternera'].filter(k => !PLATOS.some(p => p.carne === k && asignados[p.id])).join(', ')}` : '';
   return `${hay} de ${c.cupo}, ${falta === 1 ? 'falta 1' : `faltan ${falta}`}${carnes}`;
@@ -269,21 +279,18 @@ const cabecera = c => `<div class="linea"><h2>${c.nombre}</h2><span>${estadoSecc
       ${barra(cubierto(c), c.cupo, 'fino', c.nombre)}`;
 
 function dibujarPlatos() {
-  if (!cargado) { $('lista').innerHTML = '<p>Cargando los platos…</p>'; return; }
+  if (!cargado) { $('platos').innerHTML = '<p>Cargando los platos…</p>'; return; }
   const c = categoria(tipo);
   const filas = PLATOS.filter(p => p.cat === c.id && (asignacion === 'todos' || !!asignados[p.id] === (asignacion === 'si')));
   const vacio = asignacion === 'si' ? 'Nadie eligió todavía en esta sección.' : 'Ya están todos asignados en esta sección.';
-  $('lista').innerHTML = `<section><p>${estadoSeccion(c)}</p>${filas.length ? `<ul>${filas.map(tarjeta).join('')}</ul>` : `<p>${vacio}</p>`}</section>`;
+  $('platos').innerHTML = `<section><p>${estadoSeccion(c)}</p>${filas.length ? `<ul>${filas.map(tarjeta).join('')}</ul>` : `<p>${vacio}</p>`}</section>`;
 }
 
 function dibujarResultado() {
   if (!cargado) { $('resultado').innerHTML = '<p>Cargando los platos…</p>'; return; }
   const mios = platosDe(familia(yo));
-  const total = CATEGORIAS.reduce((s, c) => s + c.cupo, 0);
-  const cubiertos = CATEGORIAS.reduce((s, c) => s + cubierto(c), 0);
   $('resultado').innerHTML = `
-    <section><h2>Mis platos</h2>${mios.length ? `<ul class="tarjeta">${mios.map(p => `<li class="linea"><span><b>${p.nombre}</b>: ${cantidad(p)}</span><span>${puntos(p)} puntos</span></li>`).join('')}</ul>` : '<p class="suave">Todavía no marcaste ningún plato.</p>'}</section>
-    <div class="yo"><h2>${cubiertos === total ? 'La cena está completa' : `${cubiertos} de ${total} platos cubiertos`}</h2>${barra(cubiertos, total, '', 'Platos cubiertos')}</div>
+    <section><h2>Platos de ${familia(yo).nombre}</h2>${mios.length ? `<ul class="tarjeta">${mios.map(p => `<li class="linea"><span><b>${p.nombre}</b>: ${cantidad(p)}</span>${puntos(p) ? `<span>${puntos(p)} puntos</span>` : ''}</li>`).join('')}</ul>` : '<p class="suave">Todavía no hay ninguno.</p>'}</section>
     ${CATEGORIAS.map(c => {
       const elegidos = PLATOS.filter(p => p.cat === c.id && asignados[p.id]);
       return `<section>${cabecera(c)}${elegidos.length ? `<ul class="tarjeta">${elegidos.map(p => `<li class="linea"><span><b>${p.nombre}</b>: ${cantidad(p)}</span><span>${familia(asignados[p.id]).nombre}</span></li>`).join('')}</ul>` : '<p class="suave">Nadie eligió todavía.</p>'}</section>`;
@@ -297,10 +304,9 @@ function dibujar() {
   const foco = document.activeElement && document.activeElement.id;
   $('inicio').hidden = !!yo;
   $('barra').hidden = !yo;
-  $('controles').hidden = vista !== 'lista';
+  $('quien').value = vista === 'resultado' ? vista : yo;
   for (const v of ['lista', 'resultado']) {
     $(v).hidden = !yo || v !== vista;
-    $('vista-' + v).setAttribute('aria-pressed', v === vista);
   }
   if (yo) { dibujarPuntaje(); dibujarFiltros(); dibujarPlatos(); dibujarResultado(); }
   if (foco && $(foco)) $(foco).focus({ preventScroll: true });
@@ -312,7 +318,6 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.familia) elegir(b.dataset.familia);
-  if (b.dataset.vista) { vista = b.dataset.vista; dibujar(); scrollTo(0, 0); }
   if (b.dataset.tipo) { tipo = b.dataset.tipo; dibujar(); scrollTo(0, 0); }
   if (b.dataset.asignacion) { asignacion = b.dataset.asignacion; dibujar(); scrollTo(0, 0); }
   if (b.dataset.plato) {
@@ -337,13 +342,13 @@ const recordar = {
   escribir(v) { try { sessionStorage.setItem('cena-quien', v); } catch {} },
 };
 function elegir(id) {
-  yo = id;
-  $('quien').value = id;
-  recordar.escribir(id);
+  vista = id === 'resultado' ? id : 'lista';
+  if (vista === 'lista') { yo = id; recordar.escribir(id); }
   dibujar();
+  scrollTo(0, 0);
 }
 $('familias').innerHTML = FAMILIAS.map(f => `<button data-familia="${f.id}">${f.nombre} (${f.personas})</button>`).join('');
-$('quien').innerHTML = FAMILIAS.map(f => `<option value="${f.id}">${f.nombre}</option>`).join('');
+$('quien').innerHTML = FAMILIAS.map(f => `<option value="${f.id}">${f.nombre}</option>`).join('') + '<option value="resultado">Resultado</option>';
 $('quien').onchange = e => elegir(e.target.value);
 if (familia(recordar.leer())) elegir(recordar.leer());
 
