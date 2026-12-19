@@ -80,8 +80,8 @@ aside ul { display: grid; gap: 12px; }
 </main>
 <script>
 // Dirección de la base JSON compartida (Firebase Realtime Database), sin barra final.
-// Vacía: lo elegido queda solo en este navegador.
-const DATOS_URL = 'https://findeano-5274d-default-rtdb.firebaseio.com';
+// Solo la usa la página publicada: en local, lo elegido queda en este navegador.
+const DATOS_URL = location.hostname.endsWith('.github.io') ? 'https://findeano-5274d-default-rtdb.firebaseio.com' : '';
 
 const PERSONAS = 17; // se calcula para el máximo de invitados, así sobra un poco
 const PUNTOS_POR_PERSONA = 20;
@@ -107,43 +107,43 @@ const CATEGORIAS = [
 const plato = (id, cat, nombre, unidad, rinde, paso, precio, dificultad, carne) =>
   ({ id, cat, nombre, unidad, rinde, paso, precio, dificultad, carne });
 const PLATOS = [
+  plato('miga', 'entrada', 'Sándwiches de miga', 'triples', 60, 12, 3, 1),
+  plato('fosforitos', 'entrada', 'Fosforitos de jamón y queso', 'fosforitos', 40, 6, 2, 1),
+  plato('picada', 'entrada', 'Picada de fiambres, quesos y aceitunas', 'kg en total', 1000, .1, 4, 1),
+  plato('pionono', 'entrada', 'Pionono de jamón crudo, rúcula y queso crema', 'pionono grande', 650, 1, 2, 2),
+  plato('panqueques', 'entrada', 'Torre de panqueques de jamón, queso y tomate', 'torre de 12 panqueques', 900, 1, 2, 3),
   plato('matambre', 'entrada', 'Matambre arrollado', 'kg de matambre crudo', 700, .25, 3, 4),
-  plato('huevos', 'entrada', 'Huevos rellenos', 'mitades', 35, 6, 1, 2),
-  plato('tomates', 'entrada', 'Tomates rellenos de atún', 'mitades', 40, 6, 2, 2),
-  plato('pionono', 'entrada', 'Pionono salado de jamón, queso y palmitos', 'pionono grande', 650, 1, 2, 2),
-  plato('miga', 'entrada', 'Sándwiches de miga', 'sándwiches simples', 35, 12, 3, 1),
-  plato('fiambres', 'entrada', 'Tabla de fiambres y quesos', 'kg en total', 1000, .1, 4, 1),
-  plato('panqueques', 'entrada', 'Torre de panqueques', 'torre de 12 panqueques', 900, 1, 2, 3),
-  plato('lengua', 'entrada', 'Lengua a la vinagreta', 'kg de lengua cruda', 600, .25, 3, 3),
+  plato('focaccia', 'entrada', 'Focaccia con burrata, cherrys y pesto', 'kg ya lista', 1000, .1, 3, 2),
+  plato('langostinos', 'entrada', 'Langostinos con palta y salsa golf', 'kg ya listos', 1000, .1, 5, 1),
 
-  plato('pechugas', 'principal', 'Pechugas de pollo frías a la mostaza', 'kg de pechuga cruda', 700, .25, 3, 3, 'ave'),
-  plato('pollo-relleno', 'principal', 'Pollo relleno arrollado', 'kg de pollo deshuesado crudo', 800, .25, 3, 5, 'ave'),
-  plato('pavita', 'principal', 'Pechuga de pavita con salsa fría', 'kg de pechuga cruda', 700, .25, 4, 3, 'ave'),
-  plato('carre', 'principal', 'Carré de cerdo con ciruelas', 'kg de carré crudo sin hueso', 700, .25, 4, 3, 'cerdo'),
-  plato('bondiola', 'principal', 'Bondiola fría fileteada', 'kg de bondiola cruda', 650, .25, 3, 3, 'cerdo'),
-  plato('lechon', 'principal', 'Lechón frío', 'kg de lechón crudo con hueso', 450, .5, 5, 4, 'cerdo'),
-  plato('pernil', 'principal', 'Pernil de cerdo horneado', 'kg de pernil crudo con hueso', 550, .25, 4, 4, 'cerdo'),
+  plato('pechugas', 'principal', 'Pollo fileteado con mostaza y miel', 'kg de pechuga cruda', 700, .25, 3, 3, 'ave'),
+  plato('milanesitas', 'principal', 'Milanesitas de pollo con limón y mayonesas', 'kg de pechuga cruda', 900, .25, 3, 3, 'ave'),
+  plato('pollo-relleno', 'principal', 'Arrollado de pollo con jamón, queso y morrón', 'kg de pechuga cruda', 900, .25, 3, 4, 'ave'),
+  plato('bondiola', 'principal', 'Bondiola desmechada con barbacoa y pancitos', 'kg de bondiola cruda', 650, .25, 3, 4, 'cerdo'),
+  plato('carre', 'principal', 'Carré de cerdo con mostaza y miel', 'kg de carré crudo sin hueso', 700, .25, 4, 3, 'cerdo'),
+  plato('pernil', 'principal', 'Pernil de cerdo con pancitos y salsas', 'kg de pernil crudo con hueso', 550, .25, 4, 4, 'cerdo'),
+  plato('lechon', 'principal', 'Lechón frío con criolla', 'kg de lechón crudo con hueso', 450, .5, 5, 4, 'cerdo'),
   plato('vitel-tone', 'principal', 'Vitel toné', 'kg de peceto crudo, más la salsa', 850, .25, 5, 4, 'ternera'),
-  plato('colita', 'principal', 'Colita de cuadril fría con chimichurri', 'kg de colita cruda', 700, .25, 5, 2, 'ternera'),
-  plato('peceto', 'principal', 'Peceto mechado frío', 'kg de peceto crudo', 700, .25, 4, 4, 'ternera'),
+  plato('colita', 'principal', 'Colita de cuadril con chimichurri', 'kg de colita cruda', 700, .25, 5, 2, 'ternera'),
+  plato('lomo', 'principal', 'Lomo en fetas con rúcula y parmesano', 'kg de lomo crudo', 750, .25, 5, 3, 'ternera'),
 
-  plato('papa-huevo', 'acompanamiento', 'Ensalada de papa y huevo', 'kg ya lista', 1000, .1, 1, 2),
   plato('rusa', 'acompanamiento', 'Ensalada rusa', 'kg ya lista', 1000, .1, 1, 3),
-  plato('waldorf', 'acompanamiento', 'Ensalada Waldorf', 'kg ya lista', 1000, .1, 3, 2),
-  plato('arroz', 'acompanamiento', 'Ensalada de arroz primavera', 'kg ya lista', 1000, .1, 2, 2),
-  plato('caprese', 'acompanamiento', 'Tomate, mozzarella y albahaca', 'kg ya lista', 1000, .1, 3, 1),
-  plato('zanahoria', 'acompanamiento', 'Ensalada de zanahoria y huevo', 'kg ya lista', 1000, .1, 1, 2),
-  plato('repollo', 'acompanamiento', 'Ensalada de repollo, zanahoria y mayonesa', 'kg ya lista', 1000, .1, 1, 2),
-  plato('palmitos', 'acompanamiento', 'Palmitos con salsa golf', 'kg ya listos', 1000, .1, 4, 1),
+  plato('papa-huevo', 'acompanamiento', 'Ensalada de papa y huevo', 'kg ya lista', 1000, .1, 1, 2),
+  plato('papas-panceta', 'acompanamiento', 'Papas con panceta, verdeo y crema ácida', 'kg ya listas', 1000, .1, 2, 2),
+  plato('rucula', 'acompanamiento', 'Rúcula, parmesano y cherrys', 'kg ya lista', 1300, .1, 3, 1),
+  plato('caesar', 'acompanamiento', 'Ensalada Caesar', 'kg ya lista', 1300, .1, 2, 2),
+  plato('palta', 'acompanamiento', 'Palta, choclo, tomate y cebolla morada', 'kg ya lista', 1000, .1, 3, 2),
+  plato('calabaza', 'acompanamiento', 'Calabaza asada, queso azul y nueces', 'kg ya lista', 1000, .1, 3, 2),
+  plato('coleslaw', 'acompanamiento', 'Coleslaw', 'kg ya lista', 1000, .1, 1, 2),
 
+  plato('chocotorta', 'dulce', 'Chocotorta', 'kg', 1000, .25, 3, 2),
+  plato('rogel', 'dulce', 'Rogel', 'kg', 1000, .25, 2, 4),
+  plato('tiramisu', 'dulce', 'Tiramisú', 'kg', 1000, .25, 3, 2),
+  plato('cheesecake', 'dulce', 'Cheesecake de frutos rojos', 'kg', 1000, .25, 3, 3),
+  plato('helado', 'dulce', 'Helado artesanal', 'kg', 1000, .25, 4, 1),
   plato('frutas', 'dulce', 'Ensalada de frutas', 'kg ya lista', 500, .25, 2, 2),
   plato('pan-dulce', 'dulce', 'Pan dulce', 'kg', 1000, .5, 3, 1),
-  plato('turrones', 'dulce', 'Turrones, garrapiñadas y confites', 'kg en total', 1000, .1, 3, 1),
-  plato('chocotorta', 'dulce', 'Chocotorta', 'kg', 1000, .25, 3, 2),
-  plato('balcarce', 'dulce', 'Postre Balcarce', 'kg', 1000, .25, 3, 4),
-  plato('tronco', 'dulce', 'Tronco de Navidad con dulce de leche', 'kg', 1000, .25, 2, 3),
-  plato('helado', 'dulce', 'Helado', 'kg', 1000, .25, 4, 1),
-  plato('budines', 'dulce', 'Budín inglés', 'budines de 450 g', 450, 1, 2, 2),
+  plato('mesa-dulce', 'dulce', 'Mantecol, garrapiñada y maní con chocolate', 'kg en total', 1000, .1, 3, 1),
 ];
 
 const $ = id => document.getElementById(id);
