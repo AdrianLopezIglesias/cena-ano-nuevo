@@ -79,6 +79,10 @@ aside ul { display: grid; gap: 12px; }
   <aside id="familias"></aside>
 </main>
 <script>
+// Dirección de la base JSON compartida (Firebase Realtime Database), sin barra final.
+// Vacía: lo elegido queda solo en este navegador.
+const DATOS_URL = '';
+
 const PERSONAS = 17; // se calcula para el máximo de invitados, así sobra un poco
 const PUNTOS_POR_PERSONA = 20;
 
@@ -261,10 +265,10 @@ document.addEventListener('click', async e => {
     b.disabled = true;
     try {
       await guardar(p.id, duenio ? null : yo);
-      if (window.claude) avisar('');
+      if (DATOS_URL) avisar('');
     } catch (err) {
       console.error(err);
-      avisar('No se pudo guardar. Para elegir platos tenés que entrar a Claude con la cuenta invitada como editora. Probá de nuevo.');
+      avisar('No se pudo guardar. Puede que otra familia haya elegido ese plato recién: fijate en la lista y probá de nuevo.');
       dibujar();
     }
   }
@@ -280,33 +284,35 @@ yo = familia(recordar.leer()) ? recordar.leer() : '';
 $('quien').value = yo;
 $('quien').onchange = e => { yo = e.target.value; recordar.escribir(yo); dibujar(); };
 
-// En claude.ai los datos son compartidos (capacidad "db"). Fuera de ahí, quedan en este navegador.
 async function conectar() {
-  if (window.claude && window.claude.use) {
-    const db = await window.claude.use('db');
-    if (!db) {
-      cargado = true;
-      avisar('Entrá a Claude con tu cuenta para ver quién trae cada plato y elegir los tuyos.');
-      return dibujar();
-    }
-    const platos = db.collection('platos');
-    guardar = (id, fam) => fam ? platos.doc(id).set({ familia: fam }) : platos.doc(id).delete();
-    const limite = setTimeout(() => avisar('Los platos tardan en cargar. Revisá tu conexión y volvé a abrir la página.'), 10000);
-    platos.onSnapshot(foto => {
-      clearTimeout(limite);
-      asignados = {};
-      foto.docs.forEach(d => {
-        const datos = typeof d.data === 'function' ? d.data() : d.data;
-        if (datos && familia(datos.familia)) asignados[d.id] = datos.familia;
-      });
-      if (!cargado) avisar('');
+  if (DATOS_URL) {
+    const url = id => `${DATOS_URL}/platos${id ? '/' + id : ''}.json`;
+    let sinConexion = false;
+    const leer = async () => {
+      const r = await fetch(url(), { cache: 'no-store' });
+      if (!r.ok) throw new Error(`Lectura: ${r.status}`);
+      const nuevos = {};
+      for (const [id, fam] of Object.entries(await r.json() || {})) if (familia(fam)) nuevos[id] = fam;
+      const cambio = !cargado || sinConexion || JSON.stringify(nuevos) !== JSON.stringify(asignados);
+      asignados = nuevos;
+      if (sinConexion) avisar('');
+      sinConexion = false;
       cargado = puedeEscribir = true;
-      dibujar();
-    }, err => {
-      clearTimeout(limite);
+      if (cambio) dibujar();
+    };
+    const actualizar = () => leer().catch(err => {
       console.error(err);
-      avisar('Se cortó la conexión con los datos. Volvé a abrir la página.');
+      sinConexion = true;
+      avisar('No se pueden leer los platos. Revisá tu conexión: se vuelve a probar solo.');
     });
+    guardar = async (id, fam) => {
+      const r = await fetch(url(id), fam ? { method: 'PUT', body: JSON.stringify(fam) } : { method: 'DELETE' });
+      await leer();
+      if (!r.ok) throw new Error(`Escritura: ${r.status}`);
+    };
+    await actualizar();
+    setInterval(() => { if (!document.hidden) actualizar(); }, 5000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) actualizar(); });
   } else {
     try { asignados = JSON.parse(localStorage.getItem('cena-platos')) || {}; } catch {}
     guardar = async (id, fam) => {
