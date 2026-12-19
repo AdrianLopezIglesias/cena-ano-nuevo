@@ -94,9 +94,9 @@ const CATEGORIAS = [
   { id: 'principal', nombre: 'Principales', gramos: 250, cupo: 3 },
   { id: 'acompanamiento', nombre: 'Acompañamientos', gramos: 300, cupo: 4 },
   { id: 'dulce', nombre: 'Dulces', gramos: 200, cupo: 4 },
-  { id: 'varios', nombre: 'Varios', gramos: 2, cupo: 2 },
+  { id: 'varios', nombre: 'Varios', gramos: 3, cupo: 3 },
 ];
-// Varios no da puntos ni cuenta para completar la cena. Sus gramos dan una unidad por persona de cada cosa.
+// Varios no cuenta para completar la cena. Sus gramos dan una unidad por persona de cada cosa.
 const COMIDAS = CATEGORIAS.filter(c => c.id !== 'varios');
 
 // rinde: gramos servidos por cada unidad. paso: redondeo hacia arriba de la cantidad.
@@ -145,6 +145,7 @@ const PLATOS = [
 
   plato('hielo', 'varios', 'Hielo', 'En bolsas, para las bebidas y para enfriar botellas.', 'kg', 1, 1, 0, 0),
   plato('copas', 'varios', 'Copas de champagne', 'Para el brindis, de vidrio o descartables.', 'copas', 1, 1, 0, 0),
+  plato('champagne', 'varios', 'Champagne para el brindis', 'Extra brut, brut o dulce. Llevarlo ya frío.', 'botellas de 750 ml', 5, 1, 4, 1),
 ];
 
 // Fotos de ejemplo, enlazadas desde Wikimedia Commons. Cada una lleva a su página, con autor y licencia.
@@ -186,6 +187,7 @@ const FOTOS = {
   'frutos-secos': 'e/ea/Chocolate_Mendiants_12-20-09_--_20091220_0312jpg_%284201735363%29.jpg',
   'hielo': '5/50/2022_%28365_challenge%29_-_Week_29_%28water%29_-_Day_6_-_ice_cubes_%2852231813566%29.jpg',
   'copas': '4/44/Sparkling_wine_in_Champagne_flutes.jpg',
+  'champagne': 'b/b3/Pouring_two_champagne_glasses.jpg',
 };
 function foto(p) {
   const ruta = FOTOS[p.id], archivo = ruta.slice(ruta.lastIndexOf('/') + 1);
