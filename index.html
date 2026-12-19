@@ -42,6 +42,7 @@ header { background: var(--hoja); border-bottom: 1px solid var(--linea); }
 section { display: grid; gap: 10px; }
 ul { list-style: none; padding: 0; display: grid; gap: 10px; }
 .tarjeta { background: var(--hoja); border: 1px solid var(--linea); border-radius: 10px; padding: 16px; display: grid; gap: 8px; }
+.foto img { display: block; width: 100%; height: 180px; object-fit: cover; border-radius: 6px; background: var(--apagado); }
 .tarjeta.mio { border: 2px solid var(--acento); }
 .tarjeta.tomado, .tarjeta.bloqueado { background: var(--apagado); color: var(--suave); }
 </style>
@@ -134,6 +135,47 @@ const PLATOS = [
   plato('pan-dulce', 'dulce', 'Pan dulce', 'Integral, con frutos secos o con chocolate.', 'kg', 1000, .5, 4, 1),
 ];
 
+// Fotos de ejemplo, enlazadas desde Wikimedia Commons. Cada una lleva a su página, con autor y licencia.
+const FOTOS = {
+  'hummus': '9/91/Hummus_at_Saba%2C_Uptown_New_Orleans_April_2025.jpg',
+  'guacamole': 'd/d2/Guacamole_in_a_bowl_by_Jon_Sullivan_%284_April_2004%29.jpg',
+  'brochettes': 'e/ea/Caprese_salad_skewer_appetizers.jpg',
+  'bruschettas': '7/7e/Tomato_and_basil_bruschetta_%284925749658%29.jpg',
+  'rollitos': '9/9e/Cheese_stuffed_zucchini_rolls.jpg',
+  'carpaccio': '9/96/Carpaccio_of_beets_with_goat_cheese%2C_Berlin-Charlottenburg.jpg',
+  'salmon': '8/85/Baia_02_07_2019-7_%2833167447848%29.jpg',
+  'langostinos': 'e/ea/Shrimp_and_Avocado_Salad.jpg',
+  'pechugas': '2/28/DSC_7112_A_plate_of_grilled_chicken_Caesar_salad_on_a_table_set_for_dinner_with_glasses_of_red_wine_and_soft_candlelight_in_the_background.jpg',
+  'wraps': 'f/f8/Smoked_chicken_and_avocado_wrap.jpg',
+  'pollo-relleno': 'c/ca/Stuffed_chicken_rice.jpg',
+  'solomillo': 'a/af/Pork_tenderloin_dish.png',
+  'carre': 'c/cc/Smoked_Pork_Loin_Roast_%283153427521%29.jpg',
+  'bondiola': '4/4b/Pulled_pork_sandwich_-_%22Naked%22.jpg',
+  'vitel-tone': '2/2e/Vitello_tonnato_La_Dolce_Vita_Kulmbach.jpg',
+  'lomo': 'c/cd/Liat_Portal_for_Foodie_Disorder_-_Homemade_Steak_with_Roasted_Vegetables.jpg',
+  'peceto': 'f/f5/Daging_Bakar_Cicah_Air_Asam.jpg',
+  'hojas': '7/70/Fresh_salad_with_arugula%2C_cabbage_and_tomato_in_a_glass_bowl.jpg',
+  'papas': '0/04/Homemade_Argentine_Russian_Salad_%28Ensalada_Rusa%29.png',
+  'sandia': '2/25/Watermelon_Vegan_Feta_Salad_%2810695235746%29.jpg',
+  'quinoa': 'd/dc/Quinoa_Salad_%285045982815%29.jpg',
+  'tabule': 'b/ba/Flickr_-_cyclonebill_-_Tabbouleh.jpg',
+  'verduras': '1/11/Roasted_Vegetables_%282897937502%29.jpg',
+  'batatas': '5/5d/Gungoguma_%28roasted_sweet_potatoes%29_2.jpg',
+  'fideos-arroz': '5/55/Vegan_Vietnamese_Rice_Noodle_Salad_with_Tofu_%287242352372%29.jpg',
+  'frutas': '8/82/Fruit_salad_in_tezpur_university.jpg',
+  'helado': '0/0a/Scooping_passionfruit_ice_cream_%284566754508%29.jpg',
+  'vasitos': 'e/ec/Yogurt_parfait_with_granola_and_blueberries_in_shot_glasses_with_silverware_spoons_%2817098581522%29.jpg',
+  'mousse': 'c/cb/Chocolate_coffee_mousse.jpg',
+  'cheesecake': 'e/ea/Baked_cheesecake_with_raspberries_and_blueberries.jpg',
+  'trufas': '6/63/Chocolate_truffle_-_Godiva_01.jpg',
+  'pavlova': '6/67/Pavlova_dessert.JPG',
+  'pan-dulce': 'f/f0/Panettone_-_Nicolettone_2017_-_IMG_7079_%2831379967150%29.jpg',
+};
+function foto(p) {
+  const ruta = FOTOS[p.id], archivo = ruta.slice(ruta.lastIndexOf('/') + 1);
+  return `<a class="foto" href="https://commons.wikimedia.org/wiki/File:${archivo}" target="_blank" rel="noopener" aria-label="Ver la foto de ${p.nombre} y su autor"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/${ruta}/500px-${archivo}" alt="" loading="lazy" onerror="this.parentNode.remove()"></a>`;
+}
+
 const $ = id => document.getElementById(id);
 const puntos = p => (p.precio + p.dificultad) * 5;
 const minimo = f => f.personas * PUNTOS_POR_PERSONA;
@@ -206,6 +248,7 @@ function tarjeta(p) {
   else if (motivo) accion = `<p>${motivo}</p>`;
   else accion = `<button id="plato-${p.id}" data-plato="${p.id}" aria-label="Llevar ${p.nombre}" aria-pressed="false" ${yo && puedeEscribir ? '' : 'disabled'}>Lo llevo yo</button>`;
   return `<li class="tarjeta ${clase}">
+    ${foto(p)}
     <p class="linea"><b>${p.nombre}</b><b>${puntos(p)} puntos</b></p>
     <p class="suave">${p.sugerencias}</p>
     <p>Cantidad mínima: ${cantidad(p)}</p>
