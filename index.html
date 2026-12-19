@@ -26,7 +26,7 @@ header { position: sticky; top: 0; z-index: 1; background: var(--hoja); border-b
 #lista, #controles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 #controles { gap: 8px; }
 .fila { display: flex; gap: 4px; }
-.fila > * { flex: 1 0 auto; }
+.fila > * { flex: 1 0 auto; padding: 8px 6px; }
 [hidden] { display: none !important; }
 #inicio, #resultado { display: grid; gap: 24px; }
 #familias { display: grid; gap: 8px; }
@@ -155,7 +155,7 @@ const PLATOS = [
   plato('champagne', 'varios', 'Champagne para el brindis', 'Extra brut, brut o dulce. Llevarlo ya frío.', 'botellas de 750 ml', 5, 1, 4, 1),
 ].flatMap(p => DOS_BOWLS.includes(p.id) ? [{ ...p, base: p.id }, { ...p, id: p.id + '-dos', base: p.id }] : [{ ...p, base: p.id }]);
 
-// Fotos de ejemplo, enlazadas desde Wikimedia Commons.
+// Fotos de ejemplo, enlazadas desde Wikimedia Commons; las que tienen la dirección completa, desde Epicurious.
 const FOTOS = {
   'hummus': '9/91/Hummus_at_Saba%2C_Uptown_New_Orleans_April_2025.jpg',
   'guacamole': 'd/d2/Guacamole_in_a_bowl_by_Jon_Sullivan_%284_April_2004%29.jpg',
@@ -175,16 +175,16 @@ const FOTOS = {
   'vitel-tone': '2/2e/Vitello_tonnato_La_Dolce_Vita_Kulmbach.jpg',
   'lomo': 'c/cd/Liat_Portal_for_Foodie_Disorder_-_Homemade_Steak_with_Roasted_Vegetables.jpg',
   'peceto': 'f/f5/Daging_Bakar_Cicah_Air_Asam.jpg',
-  'papa-huevo': '0/04/Potato_salad_with_egg_and_mayonnaise.jpg',
+  'papa-huevo': 'https://assets.epicurious.com/photos/5eea5a8a0f54d453dec6b0be/4:3/w_640%2Cc_limit/sweet-pickle-potato-salad-recipe-061720.jpg',
   'mixta': '0/03/Cl%C3%A1sica_ensalada_argentina_de_lechuga_y_tomate_%28simple%29.jpg',
   'espinaca': '2/21/Inspired_Spinach_Salad_%282520472346%29.jpg',
-  'caprese': '6/67/A_Plate_of_Caprese.jpg',
-  'repollo': '9/99/Bowl%27o%27Coleslaw.jpg',
-  'pasta': 'c/c4/Bowtie_pasta_salad_bowl.jpg',
-  'berenjenas': '8/81/La_Spezia%2C_melanzane_grigliate_con_feta_e_menta.jpg',
-  'batatas': 'f/f6/Roasted_sweet_potatoes%2C_green_beans%2C_and_shallots_%28for_a_salad%29_%287753558234%29.jpg',
-  'quinoa': 'd/dc/Quinoa_Salad_%285045982815%29.jpg',
-  'papines': 'd/dd/Lemony_roasted_potatoes_%2829307744858%29.jpg',
+  'caprese': 'https://assets.epicurious.com/photos/628ba560cf19fbfe9137ffa4/4:3/w_640%2Cc_limit/Caprese_RECIPE_051922_34205.jpg',
+  'repollo': 'https://assets.epicurious.com/photos/627e777008f07d67700c36cf/4:3/w_640%2Cc_limit/ColeSlaw_RECIPE_051222_33992.jpg',
+  'pasta': 'https://assets.epicurious.com/photos/62cc51a0b3e29ef577b0ce52/4:3/w_640%2Cc_limit/PastaSalad_RECIPE_070722_36875.jpg',
+  'berenjenas': 'https://assets.epicurious.com/photos/5db1fe8259d24e0009720ab2/4:3/w_640%2Cc_limit/Long-Roasted-Eggplant-with-Garlic-Labne-recipe-102419.jpg',
+  'batatas': 'https://assets.epicurious.com/photos/62e412f6203f1d17562b804e/4:3/w_640%2Cc_limit/Smoked%20Sweet%20Potatoes%E2%80%94RECIPE.jpg',
+  'quinoa': 'https://assets.epicurious.com/photos/6470e5535d0d27bb077057f4/4:3/w_640%2Cc_limit/quinoa-a-la-mexicana_RECIPE_052423_16693_V3_final.jpg',
+  'papines': 'https://assets.epicurious.com/photos/5f1b61065dbd008b1a5f8ec5/4:3/w_640%2Cc_limit/miso-y-grilled-potatoes-recipe-BA-072420.jpg',
   'frutas': '8/82/Fruit_salad_in_tezpur_university.jpg',
   'helado': '0/0a/Scooping_passionfruit_ice_cream_%284566754508%29.jpg',
   'vasitos': 'e/ec/Yogurt_parfait_with_granola_and_blueberries_in_shot_glasses_with_silverware_spoons_%2817098581522%29.jpg',
@@ -199,8 +199,9 @@ const FOTOS = {
   'champagne': 'b/b3/Pouring_two_champagne_glasses.jpg',
 };
 function foto(p) {
-  const ruta = FOTOS[p.id], archivo = ruta.slice(ruta.lastIndexOf('/') + 1);
-  return `<img class="foto" src="https://upload.wikimedia.org/wikipedia/commons/thumb/${ruta}/500px-${archivo}" alt="" loading="lazy" onerror="this.remove()">`;
+  const ruta = FOTOS[p.id];
+  const url = ruta.startsWith('https:') ? ruta : `https://upload.wikimedia.org/wikipedia/commons/thumb/${ruta}/500px-${ruta.slice(ruta.lastIndexOf('/') + 1)}`;
+  return `<img class="foto" src="${url}" alt="" loading="lazy" onerror="this.remove()">`;
 }
 
 const $ = id => document.getElementById(id);
@@ -255,7 +256,9 @@ function dibujarPuntaje() {
 function dibujarFiltros() {
   const boton = (grupo, valor, texto, actual) =>
     `<button id="${grupo}-${valor}" data-${grupo}="${valor}" aria-pressed="${valor === actual}">${texto}</button>`;
-  $('filtro').innerHTML = [['todos', 'Todos'], ['si', 'Asignados'], ['no', 'No asignados']].map(([v, t]) => boton('asignacion', v, t, asignacion)).join('');
+  $('tipo').value = tipo;
+  $('filtro').hidden = tipo === 'general';
+  $('filtro').innerHTML = [['todos', 'Todos'], ['mios', 'Míos'], ['si', 'Asignados'], ['no', 'No asignados']].map(([v, t]) => boton('asignacion', v, t, asignacion)).join('');
 }
 
 // Una tarjeta por plato. Si acepta dos bowls, muestra quién trae cada uno y ofrece el que queda libre.
@@ -289,11 +292,21 @@ const cabecera = c => `<div class="linea"><h2>${c.nombre}</h2><span>${estadoSecc
 
 function dibujarPlatos() {
   if (!cargado) { $('platos').innerHTML = '<p>Cargando los platos…</p>'; return; }
-  const c = categoria(tipo);
-  const filas = PLATOS.filter(p => p.cat === c.id && p.id === p.base &&
-    (asignacion === 'todos' || PLATOS.some(x => x.base === p.id && !!asignados[x.id] === (asignacion === 'si'))));
-  const vacio = asignacion === 'si' ? 'Nadie eligió todavía en esta sección.' : 'Ya están todos asignados en esta sección.';
-  $('platos').innerHTML = `<section><p>${estadoSeccion(c)}</p>${filas.length ? `<ul>${filas.map(tarjeta).join('')}</ul>` : `<p>${vacio}</p>`}</section>`;
+  if (tipo === 'general') {
+    $('platos').innerHTML = `<ul>${CATEGORIAS.map(c => `<li class="tarjeta">${cabecera(c)}
+      <button id="ir-${c.id}" data-tipo="${c.id}">Ver ${c.nombre}</button></li>`).join('')}</ul>`;
+    return;
+  }
+  const entra = { todos: () => true, mios: x => asignados[x.id] === yo, si: x => asignados[x.id], no: x => !asignados[x.id] }[asignacion];
+  const vacio = { mios: 'No elegiste ningún plato todavía.', si: 'Nadie eligió todavía.', no: 'Ya están todos asignados.' }[asignacion];
+  const lista = c => PLATOS.filter(p => p.cat === c.id && p.id === p.base && PLATOS.some(x => x.base === p.id && entra(x))).map(tarjeta).join('');
+  if (tipo === 'todos') {
+    $('platos').innerHTML = CATEGORIAS.map(c => [c, lista(c)]).filter(([, filas]) => filas)
+      .map(([c, filas]) => `<section>${cabecera(c)}<ul>${filas}</ul></section>`).join('') || `<p>${vacio}</p>`;
+    return;
+  }
+  const c = categoria(tipo), filas = lista(c);
+  $('platos').innerHTML = `<section><p>${estadoSeccion(c)}</p>${filas ? `<ul>${filas}</ul>` : `<p>${vacio}</p>`}</section>`;
 }
 
 function dibujarResultado() {
@@ -328,6 +341,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.familia) elegir(b.dataset.familia);
+  if (b.dataset.tipo) irA(b.dataset.tipo);
   if (b.dataset.asignacion) { asignacion = b.dataset.asignacion; dibujar(); scrollTo(0, 0); }
   if (b.dataset.plato) {
     const p = PLATOS.find(x => x.id === b.dataset.plato);
@@ -359,9 +373,16 @@ function elegir(id) {
 $('familias').innerHTML = FAMILIAS.map(f => `<button data-familia="${f.id}">${f.nombre} (${f.personas})</button>`).join('');
 $('quien').innerHTML = FAMILIAS.map(f => `<option value="${f.id}">${f.nombre}</option>`).join('') + '<option value="resultado">Resultado</option>';
 $('quien').onchange = e => elegir(e.target.value);
-$('tipo').innerHTML = CATEGORIAS.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
-$('tipo').value = tipo;
-$('tipo').onchange = e => { tipo = e.target.value; dibujar(); scrollTo(0, 0); };
+// «Todos» abre con lo que lleva esta familia; las demás categorías, con todos sus platos.
+function irA(t) {
+  if (t === 'todos') asignacion = 'mios';
+  else if (tipo === 'todos' && asignacion === 'mios') asignacion = 'todos';
+  tipo = t;
+  dibujar();
+  scrollTo(0, 0);
+}
+$('tipo').innerHTML = [{ id: 'general', nombre: 'Vista general' }, { id: 'todos', nombre: 'Todos' }, ...CATEGORIAS].map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
+$('tipo').onchange = e => irA(e.target.value);
 if (familia(recordar.leer())) elegir(recordar.leer());
 
 async function conectar() {
