@@ -37,6 +37,13 @@ header { position: sticky; top: 0; z-index: 1; background: var(--hoja); border-b
 #puntaje .progreso { flex: 1; }
 .progreso { height: 18px; border: 1px solid var(--tinta); border-radius: 9px; overflow: hidden; background: var(--apagado); }
 .progreso i { display: block; height: 100%; background: var(--acento); transition: width .3s; }
+.titulo { background: var(--tinta); color: #fff; border-radius: 10px; padding: 12px 16px; display: grid; gap: 8px; }
+.titulo button { color: var(--tinta); }
+.titulo button:hover:enabled { background: var(--fondo); color: var(--tinta); }
+.avance { display: grid; }
+.avance > * { grid-area: 1 / 1; }
+.avance .progreso { height: 26px; border-color: #fff; border-radius: 13px; background: transparent; }
+.avance span { place-self: center; position: relative; }
 .progreso.fino { height: 8px; border-color: var(--linea); }
 .progreso.fino i { background: var(--tinta); }
 .suave { color: var(--suave); }
@@ -98,65 +105,69 @@ const CATEGORIAS = [
   { id: 'principal', nombre: 'Principales', gramos: 250, cupo: 3 },
   { id: 'acompanamiento', nombre: 'Acompañamientos', gramos: 300, cupo: 4 },
   { id: 'dulce', nombre: 'Dulces', gramos: 200, cupo: 4 },
-  { id: 'varios', nombre: 'Varios', gramos: 3, cupo: 3 },
+  { id: 'varios', nombre: 'Varios', gramos: 6, cupo: 6 },
 ];
-// Varios no cuenta para completar la cena. Sus gramos dan una unidad por persona de cada cosa.
+// Varios no cuenta para completar la cena ni se bloquea: su cupo es una porción de cada cosa.
+// Sus gramos dan una unidad por persona de cada cosa.
 const COMIDAS = CATEGORIAS.filter(c => c.id !== 'varios');
 
 // rinde: gramos servidos por cada unidad. paso: redondeo hacia arriba de la cantidad.
 // precio y dificultad van de 1 a 7 por la porción entera; juntos, por 5, son sus puntos. carne: cada carne se elige una sola vez.
-// DOS_PORCIONES: platos que aceptan una segunda porción, de la misma familia o de otra. Se guarda aparte, como 'hummus-dos'.
+// MAXIMO: platos que aceptan más de una porción, de la misma familia o de otra. Cada una se guarda aparte, como 'hummus-dos'.
 const BOWL = ['bowl grande (más de 3 litros)', 1300, 1];
 const BOWL_CHICO = ['bowl chico (más de 750 ml)', 650, 1];
-const DOS_PORCIONES = ['hummus', 'guacamole', 'papa-huevo', 'mixta', 'pasta'];
+const MAXIMO = { hummus: 2, guacamole: 2, 'papa-huevo': 2, mixta: 2, pasta: 2, baguettes: 3, 'pan-sandwich': 3, tortillas: 3 };
 const plato = (id, cat, nombre, sugerencias, unidad, rinde, paso, precio, dificultad, carne) =>
   ({ id, cat, nombre, sugerencias, unidad, rinde, paso, precio, dificultad, carne });
 const PLATOS = [
-  plato('hummus', 'entrada', 'Hummus', 'Clásico, de remolacha o de palta. Con bastones de verdura o pan pita.', ...BOWL_CHICO, 1, 1),
-  plato('guacamole', 'entrada', 'Guacamole', 'Con tostadas, nachos o verduras crudas.', ...BOWL_CHICO, 2, 1),
-  plato('brochettes', 'entrada', 'Brochettes frías', 'Cherry, mozzarella y albahaca; melón y jamón crudo; verduras asadas.', 'unidades', 35, 6, 2, 2),
-  plato('bruschettas', 'entrada', 'Bruschettas', 'Tomate y albahaca, queso y peras, hongos, palta.', 'unidades', 40, 6, 1, 2),
-  plato('rollitos', 'entrada', 'Rollitos', 'De zucchini con ricota, de berenjena o de papel de arroz.', 'unidades', 30, 6, 1, 3),
-  plato('carpaccio', 'entrada', 'Carpaccio', 'De remolacha, de zucchini o de lomo. Con queso, nueces o alcaparras.', 'kg', 1000, .1, 2, 2),
-  plato('tarta', 'entrada', 'Tarta o budín de verdura', 'De espinaca, zapallitos, puerro o calabaza. Se sirve fría, en porciones finas.', 'grande, para 10 personas', 900, 1, 1, 3),
-  plato('salmon', 'entrada', 'Salmón ahumado', 'Con pepino y queso crema, en tostadas o en rollitos.', 'kg', 1000, .1, 5, 1),
-  plato('langostinos', 'entrada', 'Langostinos', 'Con palta, con mango y lima, o con una salsa aparte.', 'kg ya pelados', 1000, .1, 5, 2),
+  plato('hummus', 'entrada', 'Hummus', 'clásico, de remolacha, de palta, limón, pimentón', ...BOWL_CHICO, 1, 1),
+  plato('guacamole', 'entrada', 'Guacamole', 'tomate, cebolla morada, cilantro, lima', ...BOWL_CHICO, 2, 1),
+  plato('bastones', 'entrada', 'Bastones de vegetales', 'zanahoria, apio, pepino, morrón, rabanitos', 'kg', 1000, .1, 1, 1),
+  plato('brochettes', 'entrada', 'Brochettes frías', 'cherry, mozzarella y albahaca; melón y jamón crudo; verduras asadas', 'unidades', 35, 6, 2, 2),
+  plato('bruschettas', 'entrada', 'Bruschettas', 'tomate y albahaca, queso y peras, hongos, palta', 'unidades', 40, 6, 1, 2),
+  plato('rollitos', 'entrada', 'Rollitos', 'zucchini con ricota, berenjena, papel de arroz con verduras', 'unidades', 30, 6, 1, 3),
+  plato('carpaccio', 'entrada', 'Carpaccio', 'remolacha, zucchini o lomo; queso, nueces, alcaparras', 'kg', 1000, .1, 2, 2),
+  plato('tarta', 'entrada', 'Tarta o budín de verdura', 'espinaca, zapallitos, puerro, calabaza; servida fría, en porciones finas', 'grande, para 10 personas', 900, 1, 1, 3),
+  plato('salmon', 'entrada', 'Salmón ahumado', 'pepino, queso crema, eneldo, limón, en rollitos', 'kg', 1000, .1, 5, 1),
+  plato('langostinos', 'entrada', 'Langostinos', 'palta, mango, lima, salsa aparte', 'kg ya pelados', 1000, .1, 5, 2),
 
-  plato('pechugas', 'principal', 'Pechugas de pollo', 'Fileteadas, con limón y hierbas, mostaza y miel o curry.', 'kg, peso crudo', 700, .25, 4, 4, 'ave'),
-  plato('wraps', 'principal', 'Wraps de pollo', 'En tortillas o en hojas de lechuga, con palta, verduras y yogur.', 'kg de pollo, peso crudo', 850, .25, 4, 4, 'ave'),
-  plato('pollo-relleno', 'principal', 'Pollo relleno', 'Arrollado con espinaca, morrones, queso o frutos secos.', 'kg de pollo, peso crudo', 900, .25, 4, 5, 'ave'),
-  plato('carre', 'principal', 'Carré de cerdo', 'En fetas finas, con ananá, manzana o mostaza.', 'kg sin hueso, peso crudo', 700, .25, 5, 4, 'cerdo'),
-  plato('bondiola', 'principal', 'Bondiola', 'Fileteada o desmechada, con pancitos y una salsa fresca.', 'kg, peso crudo', 650, .25, 4, 5, 'cerdo'),
-  plato('matambre', 'principal', 'Matambre de carne relleno', 'Arrollado con espinaca, zanahoria, morrón y huevo. En fetas frías.', 'kg de matambre, peso crudo', 850, .25, 5, 6, 'ternera'),
-  plato('vitel-tone', 'principal', 'Vitel toné', 'Con la salsa clásica o una más liviana, con yogur.', 'kg de peceto, peso crudo', 850, .25, 6, 6, 'ternera'),
-  plato('lomo', 'principal', 'Lomo', 'En fetas, con rúcula y parmesano o una salsa de mostaza.', 'kg, peso crudo', 750, .25, 7, 4, 'ternera'),
-  plato('peceto', 'principal', 'Peceto', 'En fetas finas, con chimichurri, criolla o mostaza.', 'kg, peso crudo', 700, .25, 6, 4, 'ternera'),
+  plato('pechugas', 'principal', 'Pechugas de pollo', 'limón y hierbas, mostaza y miel, curry', 'kg, peso crudo', 700, .25, 4, 4, 'ave'),
+  plato('pollo-relleno', 'principal', 'Pollo relleno', 'espinaca, morrones, queso, frutos secos', 'kg de pollo, peso crudo', 900, .25, 4, 5, 'ave'),
+  plato('carre', 'principal', 'Carré de cerdo', 'ananá, manzana, mostaza, en fetas finas', 'kg sin hueso, peso crudo', 700, .25, 5, 4, 'cerdo'),
+  plato('bondiola', 'principal', 'Bondiola', 'fileteada o desmechada, salsa criolla, mostaza', 'kg, peso crudo', 650, .25, 4, 5, 'cerdo'),
+  plato('matambre', 'principal', 'Matambre de carne relleno', 'espinaca, zanahoria, morrón, huevo', 'kg de matambre, peso crudo', 850, .25, 5, 6, 'ternera'),
+  plato('vitel-tone', 'principal', 'Vitel toné', 'salsa clásica o más liviana con yogur, alcaparras', 'kg de peceto, peso crudo', 850, .25, 6, 6, 'ternera'),
+  plato('lomo', 'principal', 'Lomo', 'rúcula, parmesano, salsa de mostaza', 'kg, peso crudo', 750, .25, 7, 4, 'ternera'),
+  plato('peceto', 'principal', 'Peceto', 'chimichurri, salsa criolla, mostaza', 'kg, peso crudo', 700, .25, 6, 4, 'ternera'),
 
-  plato('papa-huevo', 'acompanamiento', 'Ensalada de papa y huevo', 'Con mayonesa o con aceite de oliva y perejil.', ...BOWL, 1, 2),
-  plato('mixta', 'acompanamiento', 'Ensalada criolla', 'Lechuga, tomate, zanahoria y cebolla. El aderezo, aparte.', ...BOWL, 1, 2),
-  plato('caprese', 'acompanamiento', 'Ensalada caprese', 'Tomate, mozzarella y albahaca, con aceite de oliva. Armarla cerca de la hora de comer.', ...BOWL, 4, 1),
-  plato('repollo', 'acompanamiento', 'Ensalada coleslaw', 'Repollo y zanahoria rallada, con aderezo de mayonesa o yogur.', ...BOWL, 1, 2),
-  plato('espinaca', 'acompanamiento', 'Ensalada de espinaca, parmesano y champiñones', 'Espinaca cruda, champiñones en láminas y parmesano en hebras.', ...BOWL, 3, 2),
-  plato('pasta', 'acompanamiento', 'Ensalada de pasta fría', 'Con cherry, aceitunas y queso, con atún o con pesto.', ...BOWL, 2, 2),
-  plato('berenjenas', 'acompanamiento', 'Berenjenas asadas', 'En rodajas o en cubos, con ajo, perejil y aceite de oliva.', ...BOWL, 2, 2),
-  plato('batatas', 'acompanamiento', 'Batatas asadas', 'En cubos o en rodajas, con romero, miel o semillas.', ...BOWL, 1, 2),
-  plato('quinoa', 'acompanamiento', 'Ensalada de quinoa', 'Con verduras crudas o asadas, palta, limón y hierbas.', ...BOWL, 3, 2),
-  plato('papines', 'acompanamiento', 'Papines fríos', 'Con cáscara, con oliva y hierbas, mostaza o alioli.', ...BOWL, 2, 2),
+  plato('papa-huevo', 'acompanamiento', 'Ensalada de papa y huevo', 'mayonesa o aceite de oliva, perejil, cebolla de verdeo', ...BOWL, 1, 2),
+  plato('mixta', 'acompanamiento', 'Ensalada criolla', 'lechuga, tomate, zanahoria, cebolla; el aderezo, aparte', ...BOWL, 1, 2),
+  plato('caprese', 'acompanamiento', 'Ensalada caprese', 'tomate, mozzarella, albahaca, aceite de oliva; armarla cerca de la hora de comer', ...BOWL, 4, 1),
+  plato('repollo', 'acompanamiento', 'Ensalada coleslaw', 'repollo, zanahoria rallada, aderezo de mayonesa o yogur', ...BOWL, 1, 2),
+  plato('espinaca', 'acompanamiento', 'Ensalada de espinaca, parmesano y champiñones', 'espinaca cruda, champiñones en láminas, parmesano en hebras', ...BOWL, 3, 2),
+  plato('pasta', 'acompanamiento', 'Ensalada de pasta fría', 'tomate cherry, aceitunas, queso, perejil, ajo, albahaca', ...BOWL, 1, 2),
+  plato('berenjenas', 'acompanamiento', 'Berenjenas asadas', 'ajo, perejil, aceite de oliva, en rodajas o en cubos', ...BOWL, 2, 2),
+  plato('batatas', 'acompanamiento', 'Batatas asadas', 'romero, miel, semillas, en rodajas o en cubos', ...BOWL, 1, 2),
+  plato('quinoa', 'acompanamiento', 'Ensalada de quinoa', 'verduras crudas o asadas, palta, limón, hierbas', ...BOWL, 3, 2),
+  plato('papines', 'acompanamiento', 'Papines fríos', 'aceite de oliva, hierbas, mostaza, alioli', ...BOWL, 2, 2),
 
-  plato('frutas', 'dulce', 'Ensalada de frutas', 'Con jugo de naranja, menta o jengibre.', 'kg', 500, .25, 2, 2),
-  plato('helado', 'dulce', 'Helado', 'De crema, al agua o casero de frutas.', 'kg', 1000, .25, 3, 1),
-  plato('vasitos', 'dulce', 'Vasitos de yogur', 'Con chía, granola, maracuyá o frutos rojos.', 'vasitos chicos', 50, 6, 3, 2),
-  plato('mousse', 'dulce', 'Mousse', 'De chocolate amargo, limón o maracuyá.', 'kg', 1000, .25, 3, 2),
-  plato('cheesecake', 'dulce', 'Cheesecake', 'De yogur griego o queso crema, con frutos rojos.', 'kg', 1000, .25, 3, 3),
-  plato('flan', 'dulce', 'Flan', 'Casero, con dulce de leche o crema.', 'kg', 1000, .25, 1, 3),
-  plato('pavlova', 'dulce', 'Pavlova', 'Con crema o yogur y frutas frescas.', 'kg', 1000, .25, 3, 4),
-  plato('pan-dulce', 'dulce', 'Pan dulce', 'Integral, con frutos secos o con chocolate.', 'kg', 1000, .5, 4, 1),
-  plato('frutos-secos', 'dulce', 'Frutos secos y bañados en chocolate', 'Almendras, nueces, maní o pasas, solos y con chocolate.', 'kg', 1000, .25, 4, 1),
+  plato('frutas', 'dulce', 'Ensalada de frutas', 'frutas de estación, jugo de naranja, menta, jengibre', 'kg', 500, .25, 2, 2),
+  plato('helado', 'dulce', 'Helado', 'de crema, al agua, casero de frutas', 'kg', 1000, .25, 3, 1),
+  plato('vasitos', 'dulce', 'Vasitos de yogur', 'chía, granola, maracuyá, frutos rojos', 'vasitos chicos', 50, 6, 3, 2),
+  plato('mousse', 'dulce', 'Mousse', 'chocolate amargo, limón, maracuyá', 'kg', 1000, .25, 3, 2),
+  plato('cheesecake', 'dulce', 'Cheesecake', 'yogur griego o queso crema, frutos rojos', 'kg', 1000, .25, 3, 3),
+  plato('flan', 'dulce', 'Flan', 'dulce de leche, crema', 'kg', 1000, .25, 1, 3),
+  plato('pavlova', 'dulce', 'Pavlova', 'crema o yogur, frutas frescas', 'kg', 1000, .25, 3, 4),
+  plato('pan-dulce', 'dulce', 'Pan dulce', 'integral, con frutos secos, con chocolate', 'kg', 1000, .5, 4, 1),
+  plato('frutos-secos', 'dulce', 'Frutos secos y bañados en chocolate', 'almendras, nueces, maní, pasas, solos y con chocolate', 'kg', 1000, .25, 4, 1),
 
-  plato('hielo', 'varios', 'Hielo', 'En bolsas, para las bebidas y para enfriar botellas.', 'kg', 1, 1, 0, 0),
-  plato('copas', 'varios', 'Copas de champagne', 'Para el brindis, de vidrio o descartables.', 'copas', 1, 1, 0, 0),
-  plato('champagne', 'varios', 'Champagne para el brindis', 'Extra brut, brut o dulce. Llevarlo ya frío.', 'botellas de 750 ml', 5, 1, 4, 1),
-].flatMap(p => DOS_PORCIONES.includes(p.id) ? [{ ...p, base: p.id }, { ...p, id: p.id + '-dos', base: p.id }] : [{ ...p, base: p.id }]);
+  plato('hielo', 'varios', 'Hielo', 'en bolsas, para las bebidas y para enfriar botellas', 'kg', 1, 1, 0, 0),
+  plato('copas', 'varios', 'Copas de champagne', 'de vidrio o descartables', 'copas', 1, 1, 0, 0),
+  plato('champagne', 'varios', 'Champagne para el brindis', 'extra brut, brut o dulce; llevarlo ya frío', 'botellas de 750 ml', 5, 1, 4, 1),
+  plato('baguettes', 'varios', 'Panes (baguettes)', 'blancas, integrales, con semillas', 'baguettes', 6, 1, 1, 0),
+  plato('pan-sandwich', 'varios', 'Pan de sándwich', 'blanco, integral, de miga', 'rebanadas', 1, 10, 1, 0),
+  plato('tortillas', 'varios', 'Tortillas (fajitas)', 'de trigo, de maíz, integrales', 'tortillas', 1, 10, 1, 0),
+].flatMap(p => ['', '-dos', '-tres'].slice(0, MAXIMO[p.id] || 1).map(n => ({ ...p, id: p.id + n, base: p.id })));
 
 // Fotos de ejemplo generadas con Gemini, una por plato en la carpeta fotos.
 const foto = p => `<img class="foto" src="fotos/${p.id}.jpg" alt="" loading="lazy" onerror="this.remove()">`;
@@ -180,21 +191,21 @@ const porciones = n => `${n} ${n === 1 ? 'porción' : 'porciones'}`;
 
 let asignados = {}; // id de plato -> id de familia
 let yo = '';
-let vista = 'lista', tipo = 'entrada', asignacion = 'todos';
+let vista = 'lista', tipo = 'todos', asignacion = 'todos';
 let puedeEscribir = false, cargado = false;
 let guardar = null;
 
 const platosDe = f => PLATOS.filter(p => asignados[p.id] === f.id);
 const puntosDe = f => platosDe(f).reduce((s, p) => s + puntos(p), 0);
 // Platos cubiertos del cupo. En los principales cuenta una vez cada carne, así un extra no tapa la que falta.
-const cubierto = c => Math.min(c.cupo, new Set(PLATOS.filter(p => p.cat === c.id && asignados[p.id]).map(p => p.carne || p.id)).size);
+const cubierto = c => Math.min(c.cupo, new Set(PLATOS.filter(p => p.cat === c.id && asignados[p.id]).map(p => p.carne || (c.id === 'varios' ? p.base : p.id))).size);
 const cenaCompleta = () => COMIDAS.every(c => cubierto(c) >= c.cupo);
 
 // Motivo por el que un plato sin asignar no se puede elegir, o '' si está libre.
 // Una categoría completa se cierra hasta que todas lo estén; ahí se reabre todo para sumar extras.
 function bloqueo(p) {
   const c = categoria(p.cat);
-  if (cenaCompleta()) return '';
+  if (c.id === 'varios' || cenaCompleta()) return '';
   if (cubierto(c) >= c.cupo) return 'Bloqueado: sección completa';
   if (p.carne && PLATOS.some(o => o.carne === p.carne && asignados[o.id])) return `Bloqueado: ya hay ${p.carne}`;
   return '';
@@ -232,7 +243,7 @@ function tarjeta(p) {
   const mias = (quienes.find(([f]) => f.id === yo) || [0, 0])[1];
   const motivo = libres.length ? bloqueo(libres[0]) : '';
   const c = categoria(p.cat);
-  const sumables = motivo ? 0 : cenaCompleta() ? libres.length : Math.min(libres.length, c.cupo - cubierto(c));
+  const sumables = motivo ? 0 : c.id === 'varios' || cenaCompleta() ? libres.length : Math.min(libres.length, c.cupo - cubierto(c));
   const clase = mias ? 'mio' : !libres.length ? 'tomado' : motivo ? 'bloqueado' : '';
   const otros = quienes.filter(([f]) => f.id !== yo).map(([f, n]) => `<p><b>${f.nombre}</b> lleva ${porciones(n)}</p>`).join('');
   const opciones = Array.from({ length: mias + sumables + 1 }, (_, n) => `<option value="${n}" ${n === mias ? 'selected' : ''}>${n}</option>`).join('');
@@ -240,7 +251,7 @@ function tarjeta(p) {
   return `<li class="tarjeta ${clase}">
     ${foto(p)}
     <p><b>${p.nombre}</b></p>
-    <p class="suave">${p.sugerencias}</p>
+    <p class="suave">Sugerencias: ${p.sugerencias}</p>
     <div>Porción:<ul class="datos"><li>${porcion(p)}</li>${puntos(p) ? `<li>${puntos(p)} puntos</li>` : ''}</ul></div>
     ${otros}${selector}${motivo ? `<p>${motivo}</p>` : ''}</li>`;
 }
@@ -253,14 +264,14 @@ function estadoSeccion(c) {
   return `${hay} de ${c.cupo}, ${falta === 1 ? 'falta 1' : `faltan ${falta}`}${carnes}`;
 }
 
-const cabecera = c => `<div class="linea"><h2>${c.nombre}</h2><span>${estadoSeccion(c)}</span></div>
-      ${barra(cubierto(c), c.cupo, 'fino', c.nombre)}`;
+// Título de sección: tarjeta oscura con su progreso, y N/M adentro de la barra.
+const cabecera = (c, extra = '') => `<div class="titulo"><h2>${c.nombre}</h2>
+      <div class="avance">${barra(cubierto(c), c.cupo, '', c.nombre)}<span>${cubierto(c)}/${c.cupo}</span></div>${extra}</div>`;
 
 function dibujarPlatos() {
   if (!cargado) { $('platos').innerHTML = '<p>Cargando los platos…</p>'; return; }
   if (tipo === 'general') {
-    $('platos').innerHTML = `<ul>${CATEGORIAS.map(c => `<li class="tarjeta">${cabecera(c)}
-      <button id="ir-${c.id}" data-tipo="${c.id}">Ver ${c.nombre}</button></li>`).join('')}</ul>`;
+    $('platos').innerHTML = `<ul>${CATEGORIAS.map(c => `<li>${cabecera(c, `<button id="ir-${c.id}" data-tipo="${c.id}">Ver ${c.nombre}</button>`)}</li>`).join('')}</ul>`;
     return;
   }
   const entra = { todos: () => true, mios: x => asignados[x.id] === yo, si: x => asignados[x.id], no: x => !asignados[x.id] }[asignacion];
@@ -345,10 +356,7 @@ function elegir(id) {
 $('familias').innerHTML = FAMILIAS.map(f => `<button data-familia="${f.id}">${f.nombre} (${f.personas})</button>`).join('');
 $('quien').innerHTML = FAMILIAS.map(f => `<option value="${f.id}">${f.nombre}</option>`).join('') + '<option value="resultado">Resultado</option>';
 $('quien').onchange = e => elegir(e.target.value);
-// «Todos» abre con lo que lleva esta familia; las demás categorías, con todos sus platos.
 function irA(t) {
-  if (t === 'todos') asignacion = 'mios';
-  else if (tipo === 'todos' && asignacion === 'mios') asignacion = 'todos';
   tipo = t;
   dibujar();
   scrollTo(0, 0);
